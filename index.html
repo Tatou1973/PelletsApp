@@ -12,14 +12,15 @@
 
     <title>PelletsApp</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Version figée : une mise à jour de Chart.js ne pourra plus casser les graphiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.2"></script>
     
     <script>
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
-                        brand: { 500: '#d97706', 600: '#b45309' },
+                        brand: { 100: '#fef3c7', 400: '#fbbf24', 500: '#d97706', 600: '#b45309' },
                         ios: { bg: '#f2f2f7', card: '#ffffff', text: '#1e293b', secondary: '#94a3b8' }
                     }
                 }
@@ -170,6 +171,12 @@
             </button>
         </header>
 
+        <!-- Rappel de sauvegarde (affiché si aucune sauvegarde depuis 30 jours) -->
+        <div id="backup-banner" class="hidden ios-card p-4 bg-amber-50 border border-amber-200 items-center justify-between gap-3">
+            <div id="backup-banner-text" class="text-xs font-bold text-amber-800">💾 Pense à sauvegarder tes données</div>
+            <button onclick="exportCSV()" class="bg-brand-500 text-white text-xs font-black px-3 py-2 rounded-lg btn-press shrink-0">Sauvegarder</button>
+        </div>
+
         <!-- Saisie Rapide avec Menu Déroulant -->
         <div class="ios-card p-5 border-2 border-brand-500/20">
             <h3 class="text-xs font-black text-brand-600 uppercase tracking-widest mb-4 flex items-center gap-2">
@@ -209,7 +216,7 @@
             <div class="ios-card p-4 mb-0">
                 <span class="text-[10px] font-black text-ios-secondary uppercase tracking-widest">Cadence</span>
                 <div class="text-2xl font-black mt-1 text-brand-500 flex items-baseline gap-1">
-                    <span id="kpi-avg">0.0</span><small class="text-xs font-bold opacity-50">j</small>
+                    <span id="kpi-avg">0.0</span><small class="text-xs font-bold opacity-50">sacs/j</small>
                 </div>
             </div>
         </div>
@@ -252,7 +259,7 @@
         
         <!-- Bilan Annuel -->
         <div class="ios-card p-4">
-            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-4">Volume par Année</h3>
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-4">Volume par saison <span class="normal-case font-bold">(1er sept → 31 août)</span></h3>
             <div id="year-grid-mobile" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
         </div>
 
@@ -261,12 +268,12 @@
             <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-4">Records & Statistiques</h3>
             <div class="grid grid-cols-2 gap-3">
                 <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
-                    <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">🏆 Plus gourmande</span>
+                    <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">🏆 Saison la plus gourmande</span>
                     <div id="ext-max-year" class="text-xl font-black text-slate-800">----</div>
                     <div id="ext-max-year-val" class="text-xs font-bold text-brand-600">0 sacs</div>
                 </div>
                 <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
-                    <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">🌱 Plus économe</span>
+                    <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">🌱 Saison la plus économe</span>
                     <div id="ext-min-year" class="text-xl font-black text-slate-800">----</div>
                     <div id="ext-min-year-val" class="text-xs font-bold text-green-600">0 sacs</div>
                 </div>
@@ -283,10 +290,16 @@
             </div>
         </div>
 
-        <!-- Comparaison des Années -->
+        <!-- Coûts (à partir du prix des livraisons) -->
+        <div class="ios-card p-4">
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-4">💶 Coûts</h3>
+            <div id="cost-content"></div>
+        </div>
+
+        <!-- Comparaison des saisons -->
         <div class="ios-card p-4 overflow-hidden">
-            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-3">Comparaison des années</h3>
-            <p class="text-xs text-gray-500 mb-4">Touchez une année pour l'afficher ou la masquer.</p>
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-3">Comparaison des saisons</h3>
+            <p class="text-xs text-gray-500 mb-4">Touchez une saison pour l'afficher ou la masquer.</p>
             <div id="filter-yoy" class="flex flex-wrap gap-2 mb-4"></div>
             
             <div class="overflow-x-auto custom-scrollbar pb-2">
@@ -301,7 +314,7 @@
             <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
                 <div>
                     <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest">Suivi de la Trajectoire</h3>
-                    <p class="text-sm font-bold text-slate-800 mt-1" id="pace-ytd-summary">Depuis janvier : -- sacs <span class="text-xs text-ui-muted font-normal">(Moyenne habituelle : --)</span></p>
+                    <p class="text-sm font-bold text-slate-800 mt-1" id="pace-ytd-summary">Depuis septembre : -- sacs</p>
                 </div>
                 <select id="pace-compare-select" class="bg-ios-bg border border-gray-200 text-xs font-bold p-2 rounded-lg text-slate-700 outline-none focus:ring-2 focus:ring-brand-500" onchange="window.updatePaceChart()">
                     <option value="none">Comparer avec...</option>
@@ -330,6 +343,52 @@
     <!-- ============================================== -->
     <div id="tab-history" class="tab-content">
         <h1 class="text-3xl font-extrabold mb-6 px-1">📋 Journal</h1>
+
+        <!-- Livraisons (avec prix) -->
+        <div class="ios-card overflow-hidden">
+            <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary flex justify-between items-center">
+                <span>📦 Livraisons</span>
+                <button onclick="toggleDeliveryForm()" class="text-brand-600 normal-case text-xs font-bold btn-press">+ Ancienne livraison</button>
+            </div>
+            <div id="delivery-form" class="hidden p-4 border-b bg-amber-50 flex-col gap-2">
+                <p class="text-xs text-gray-500">Livraison passée (facture retrouvée) : elle s'ajoute à l'historique <b>sans changer le stock</b>.</p>
+                <input type="date" id="dl-date" class="w-full bg-white p-3 rounded-xl font-bold text-sm border border-gray-200">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="text" id="dl-qty" inputmode="numeric" placeholder="Nb de sacs" class="w-full bg-white p-3 rounded-xl font-bold text-sm border border-gray-200">
+                    <input type="text" id="dl-price" inputmode="decimal" placeholder="Prix total €" class="w-full bg-white p-3 rounded-xl font-bold text-sm border border-gray-200">
+                </div>
+                <button onclick="addPastDelivery()" class="bg-brand-500 text-white p-3 rounded-xl font-black text-sm btn-press">Enregistrer la livraison</button>
+            </div>
+            <div id="delivery-list" class="max-h-[40vh] overflow-y-auto custom-scrollbar"></div>
+        </div>
+
+        <!-- Absences et trous dans les saisies (retirés des moyennes et de la prévision) -->
+        <div class="ios-card overflow-hidden">
+            <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary flex justify-between items-center">
+                <span>🧳 Absences et trous</span>
+                <button onclick="togglePeriodForm()" class="text-brand-600 normal-case text-xs font-bold btn-press">+ Ajouter</button>
+            </div>
+            <div id="period-form" class="hidden p-4 border-b bg-amber-50 flex-col gap-2">
+                <p class="text-xs text-gray-500">Période où la maison était vide, ou où tu n'as pas noté tes remplissages : elle est retirée des moyennes et de la prévision.</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="text-[10px] font-bold text-gray-500">Du
+                        <input type="date" id="pd-start" class="w-full bg-white p-3 rounded-xl font-bold text-sm border border-gray-200 mt-1 text-slate-800">
+                    </label>
+                    <label class="text-[10px] font-bold text-gray-500">Au
+                        <input type="date" id="pd-end" class="w-full bg-white p-3 rounded-xl font-bold text-sm border border-gray-200 mt-1 text-slate-800">
+                    </label>
+                </div>
+                <select id="pd-kind" class="w-full bg-white p-3 rounded-xl font-bold text-sm border border-gray-200">
+                    <option value="absence">Absence</option>
+                    <option value="oubli">Remplissages pas notés</option>
+                    <option value="inconnu">Je ne sais pas</option>
+                </select>
+                <button onclick="addPeriod()" class="bg-brand-500 text-white p-3 rounded-xl font-black text-sm btn-press">Enregistrer la période</button>
+            </div>
+            <div id="gap-suggestions"></div>
+            <div id="period-list"></div>
+        </div>
+
         <div class="ios-card overflow-hidden">
             <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary flex justify-between items-center">
                 <span>Historique des saisies</span>
@@ -341,6 +400,7 @@
                 </table>
             </div>
         </div>
+        <p class="text-center text-[10px] text-gray-400 mt-2">PelletsApp v29</p>
     </div>
 
 
@@ -367,34 +427,77 @@
     <!-- SCRIPT APPLICATION                             -->
     <!-- ============================================== -->
     <script>
-        const STORAGE_KEY = 'pellet_mobile_final_v26';
+        // ==========================================================
+        // PelletsApp v29 : saisons de chauffe, prix des sacs, mode sans réseau, absences
+        // ==========================================================
+
+        // Nom de sauvegarde FIXE : ne plus jamais le changer d'une version à l'autre.
+        const STORAGE_KEY = 'pelletsapp_donnees';
+        // Anciens noms (versions précédentes) : relus pour reprendre les données, jamais effacés.
+        const OLD_KEYS = ['pellet_mobile_final_v26', 'pellet_mobile_final_v25', 'pellet_mobile_final_v24'];
+        // Copie de secours faite automatiquement juste avant chaque import.
+        const BACKUP_KEY = 'pelletsapp_copie_avant_import';
+        const BACKUP_REMINDER_DAYS = 30;
+        const DAY = 86400000;
+
+        // Saison de chauffe : du 1er septembre au 31 août
+        const SEASON_START = 8; // 8 = septembre (0 = janvier)
+
         const COLORS = ['#d97706', '#0f172a', '#059669', '#dc2626', '#2563eb', '#7c3aed', '#db2777', '#0d9488', '#ca8a04', '#475569'];
         const MONTHS = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
         const MONTHS_FULL = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+        const SEASON_MONTHS = Array.from({ length: 12 }, (_, i) => (SEASON_START + i) % 12); // [8,9,...,7]
+        const SEASON_LABELS = SEASON_MONTHS.map(m => MONTHS[m]);
 
-        const state = { 
-            data: [], 
-            stock: 15, 
-            lastDeliveryDate: null,
-            lastDeliveryQty: null,
-            currentTab: 'dashboard', 
+        function seasonOf(date) { return date.getMonth() >= SEASON_START ? date.getFullYear() : date.getFullYear() - 1; }
+        function seasonLabel(y) { return `${y}-${String(y + 1).slice(2)}`; }      // 2025 -> "2025-26"
+        function seasonIndex(month) { return (month - SEASON_START + 12) % 12; }  // septembre -> 0
+
+        const state = {
+            data: [],
+            stock: 15,
+            deliveries: [],   // { id, ts, qty, price (prix total en €, ou null), hist (ancienne livraison : n'a pas changé le stock) }
+            lastExport: null,
+            currentTab: 'dashboard',
             charts: { history: null, yoy: null, pace: null },
-            hiddenYears: new Set()
+            hiddenSeasons: new Set(),
+            periods: [],       // { id, start, end (exclu), kind } : absences / trous retirés des statistiques
+            dismissedGaps: []  // trous repérés que tu as déclarés "normaux" (on ne les repropose plus)
         };
 
-        const janLinesPlugin = {
-            id: 'janLines',
+        // Chaque saisie reçoit un numéro unique : supprimer une ligne n'efface plus ses "jumelles".
+        // ded = nombre de sacs retirés du stock au moment de la saisie (inconnu pour les anciennes saisies).
+        let nextId = 1;
+        function makeEntry(ts, sacs, ded) {
+            return { id: nextId++, date: new Date(ts), ts: ts, sacs: sacs, ded: ded };
+        }
+        const KIND_LABELS = { absence: 'Absence', oubli: 'Remplissages pas notés', inconnu: 'Je ne sais pas' };
+        function makePeriod(start, end, kind) {
+            return { id: nextId++, start: start, end: end, kind: KIND_LABELS[kind] ? kind : 'inconnu' };
+        }
+        // Ce moment est-il dans une absence / un trou déclaré ?
+        function isExcluded(t) {
+            for (const p of state.periods) if (t >= p.start && t < p.end) return true;
+            return false;
+        }
+        function makeDelivery(ts, qty, price, hist) {
+            return { id: nextId++, ts: ts, qty: qty, price: (price > 0 ? price : null), hist: !!hist };
+        }
+
+        // Ligne pointillée au début de chaque saison (septembre) dans l'évolution historique
+        const seasonLinesPlugin = {
+            id: 'seasonLines',
             beforeDraw: chart => {
                 const { ctx, chartArea: { top, bottom }, scales: { x } } = chart;
                 ctx.save();
                 ctx.setLineDash([4, 4]); ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
                 chart.data.labels.forEach((label, index) => {
-                    if (label && label.startsWith('Jan')) {
+                    if (label && label.startsWith(MONTHS[SEASON_START] + ' ')) {
                         const xPos = x.getPixelForValue(index);
-                        const yearText = label.split(' ')[1] || '';
+                        const y = parseInt(label.split(' ')[1], 10);
                         ctx.beginPath(); ctx.moveTo(xPos, top); ctx.lineTo(xPos, bottom); ctx.stroke();
                         ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 10px sans-serif';
-                        ctx.textAlign = 'center'; ctx.fillText(yearText, xPos, top + 12);
+                        ctx.textAlign = 'center'; ctx.fillText(seasonLabel(y), xPos, top + 12);
                     }
                 });
                 ctx.restore();
@@ -406,11 +509,11 @@
             const cleanStr = dateStr.trim();
             const datePart = cleanStr.split(/[ T]/)[0];
             const timePart = cleanStr.split(/[ T]/)[1] || "00:00:00";
-            
+
             const tParts = timePart.split(':');
             const h = parseInt(tParts[0], 10) || 0;
             const min = parseInt(tParts[1], 10) || 0;
-            
+
             if (datePart.includes('/')) {
                 const parts = datePart.split('/');
                 if (parts.length >= 3) {
@@ -428,58 +531,501 @@
             return null;
         }
 
-        function init() {
+        function fmtSacs(v) { return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+        function fmtEuro(v) { return v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }); }
+        function fmtEuro0(v) { return Math.round(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
+        function fmtDate(ts) { return new Date(ts).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+        function parseNumber(str) {
+            if (str === null || str === undefined) return NaN;
+            const s = String(str).replace(/\s/g, '').replace('€', '').replace(',', '.');
+            return s === '' ? NaN : parseFloat(s);
+        }
+        function median(a) {
+            const s = [...a].sort((x, y) => x - y), n = s.length;
+            return n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
+        }
+        function lastDelivery() {
+            return state.deliveries.length ? state.deliveries.reduce((a, b) => (b.ts > a.ts ? b : a)) : null;
+        }
+
+        // --- DATE DE SAISIE TOUJOURS À JOUR ---
+        // L'app peut rester ouverte en arrière-plan sur l'iPhone pendant des jours.
+        // La date est donc remise à "maintenant" au retour dans l'app et après chaque ajout,
+        // sauf si tu l'as changée toi-même.
+        let dateEdited = false;
+        function refreshDate() {
             const now = new Date();
             now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
             document.getElementById('add-date').value = now.toISOString().slice(0, 16);
-
-            // Migration robuste
-            const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('pellet_mobile_final_v25') || localStorage.getItem('pellet_mobile_final_v24');
-            if (saved) {
-                try {
-                    const p = JSON.parse(saved);
-                    state.data = p.data.map(d => ({ date: new Date(d.ts), ts: d.ts, sacs: d.sacs }));
-                    state.stock = p.stock !== undefined ? p.stock : 15;
-                    state.lastDeliveryDate = p.lastDeliveryDate || null;
-                    state.lastDeliveryQty = p.lastDeliveryQty || null;
-                    document.getElementById('stock-mobile').value = state.stock;
-                } catch (e) { state.data = []; }
-            }
-            updateUI();
         }
 
-        // --- NOUVELLE FONCTION: Déclarer une livraison ---
+        function init() {
+            refreshDate();
+
+            let raw = localStorage.getItem(STORAGE_KEY), fromOld = false;
+            if (!raw) {
+                for (const k of OLD_KEYS) {
+                    raw = localStorage.getItem(k);
+                    if (raw) { fromOld = true; break; }
+                }
+            }
+            if (raw) {
+                try {
+                    const p = JSON.parse(raw);
+                    state.data = (p.data || []).map(d => makeEntry(d.ts, d.sacs, d.ded)).sort((a, b) => a.ts - b.ts);
+                    state.stock = p.stock !== undefined ? p.stock : 15;
+                    if (Array.isArray(p.deliveries)) {
+                        state.deliveries = p.deliveries.map(d => makeDelivery(d.ts, d.qty, d.price, d.hist));
+                    } else if (p.lastDeliveryDate && p.lastDeliveryQty) {
+                        // Versions précédentes : seule la dernière livraison était connue
+                        state.deliveries = [makeDelivery(p.lastDeliveryDate, p.lastDeliveryQty, null, false)];
+                    }
+                    state.lastExport = p.lastExport || null;
+                    state.periods = (p.periods || []).map(x => makePeriod(x.start, x.end, x.kind));
+                    state.dismissedGaps = p.dismissedGaps || [];
+                    // Recopie sous le nom fixe ; l'ancienne sauvegarde reste intacte par sécurité.
+                    if (fromOld) save();
+                } catch (e) { state.data = []; }
+            }
+            document.getElementById('stock-mobile').value = state.stock;
+            updateUI();
+
+            // Mode sans réseau : garde une copie de l'app sur l'appareil (fichier sw.js)
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').catch(() => {});
+            }
+        }
+
+        // ==========================================================
+        // LIVRAISONS ET PRIX
+        // ==========================================================
         window.declareDelivery = function() {
             const qty = prompt("📦 Combien de sacs avez-vous reçu lors de cette livraison ?");
             if (qty === null) return; // L'utilisateur a annulé
-            
+
             const parsedQty = parseInt(qty);
-            if (!isNaN(parsedQty) && parsedQty > 0) {
-                state.stock += parsedQty;
-                state.lastDeliveryDate = new Date().getTime();
-                state.lastDeliveryQty = parsedQty;
-                
-                document.getElementById('stock-mobile').value = state.stock;
-                save();
-                updateUI();
-                alert(`✅ Livraison enregistrée !\nVotre nouveau stock est de ${state.stock} sacs.`);
-            } else {
+            if (isNaN(parsedQty) || parsedQty <= 0) {
                 alert("❌ Quantité invalide. Veuillez entrer un nombre (ex: 72).");
+                return;
             }
+            const priceStr = prompt(`💶 Prix total payé pour ces ${parsedQty} sacs, en euros ?\n(laisse vide si tu ne sais pas, tu pourras l'ajouter plus tard dans le Journal)`);
+            const price = parseNumber(priceStr);
+
+            state.stock += parsedQty;
+            state.deliveries.push(makeDelivery(Date.now(), parsedQty, isNaN(price) ? null : price, false));
+            document.getElementById('stock-mobile').value = state.stock;
+            save();
+            updateUI();
+            const perSac = !isNaN(price) && price > 0 ? `\nPrix : ${fmtEuro(price / parsedQty)} le sac.` : '';
+            alert(`✅ Livraison enregistrée !\nVotre nouveau stock est de ${state.stock} sacs.${perSac}`);
         };
+
+        window.toggleDeliveryForm = function() {
+            const f = document.getElementById('delivery-form');
+            const show = f.classList.contains('hidden');
+            f.classList.toggle('hidden', !show);
+            f.classList.toggle('flex', show);
+        };
+
+        // Ancienne livraison (facture) : ajoutée à l'historique sans toucher au stock
+        window.addPastDelivery = function() {
+            const dStr = document.getElementById('dl-date').value;
+            const qty = parseInt(document.getElementById('dl-qty').value);
+            const price = parseNumber(document.getElementById('dl-price').value);
+            const d = parseDateRobust(dStr);
+            if (!d || isNaN(d.getTime())) { alert("Indique la date de la livraison."); return; }
+            if (isNaN(qty) || qty <= 0) { alert("Indique le nombre de sacs."); return; }
+            if (d.getTime() > Date.now()) { alert("⚠️ La date est dans le futur."); return; }
+            d.setHours(12);
+            state.deliveries.push(makeDelivery(d.getTime(), qty, isNaN(price) ? null : price, true));
+            save();
+            ['dl-date', 'dl-qty', 'dl-price'].forEach(id => document.getElementById(id).value = '');
+            toggleDeliveryForm();
+            updateUI();
+            alert(`✅ Livraison du ${fmtDate(d.getTime())} ajoutée à l'historique (stock inchangé).`);
+        };
+
+        window.editDeliveryPrice = function(id) {
+            const d = state.deliveries.find(x => x.id === id);
+            if (!d) return;
+            const cur = d.price ? String(d.price).replace('.', ',') : '';
+            const v = prompt(`💶 Prix total payé pour les ${d.qty} sacs livrés le ${fmtDate(d.ts)}, en euros ?\n(vide = pas de prix)`, cur);
+            if (v === null) return;
+            const p = parseNumber(v);
+            d.price = isNaN(p) || p <= 0 ? null : p;
+            save(); updateUI();
+        };
+
+        window.deleteDelivery = function(id) {
+            const d = state.deliveries.find(x => x.id === id);
+            if (!d) return;
+            if (!confirm(`Supprimer la livraison de ${d.qty} sacs du ${fmtDate(d.ts)} ?`)) return;
+            if (!d.hist && confirm(`Retirer aussi ces ${d.qty} sacs du stock ?\n(${fmtSacs(state.stock)} → ${fmtSacs(Math.max(0, state.stock - d.qty))})`)) {
+                state.stock = Math.max(0, state.stock - d.qty);
+                document.getElementById('stock-mobile').value = state.stock;
+            }
+            state.deliveries = state.deliveries.filter(x => x.id !== id);
+            save(); updateUI();
+        };
+
+        function renderDeliveries() {
+            const el = document.getElementById('delivery-list');
+            const list = [...state.deliveries].sort((a, b) => b.ts - a.ts);
+            if (!list.length) {
+                el.innerHTML = '<p class="p-4 text-xs text-gray-400 text-center">Aucune livraison enregistrée.</p>';
+                return;
+            }
+            el.innerHTML = list.map(d => `
+                <div class="flex items-center justify-between p-4 border-b last:border-0 gap-2">
+                    <div class="text-xs font-bold">${fmtDate(d.ts)}<br><span class="text-ios-secondary font-normal">${d.qty} sacs${d.hist ? ' · ancienne' : ''}</span></div>
+                    <button onclick="editDeliveryPrice(${d.id})" class="ml-auto text-right text-sm font-black btn-press ${d.price ? 'text-slate-800' : 'text-brand-500'}">
+                        ${d.price ? `${fmtEuro(d.price)}<br><span class="text-[10px] text-gray-500 font-bold">${fmtEuro(d.price / d.qty)} / sac</span>` : '+ prix'}
+                    </button>
+                    <button onclick="deleteDelivery(${d.id})" class="text-red-400 font-bold text-2xl w-8 active:scale-90 transition-transform">×</button>
+                </div>`).join('');
+        }
+
+        // Prix du sac pour une saison : moyenne des livraisons de la saison,
+        // sinon dernier prix connu avant la fin de la saison, sinon le premier prix connu.
+        function priceForSeason(sy) {
+            const priced = state.deliveries.filter(d => d.price > 0 && d.qty > 0);
+            if (!priced.length) return null;
+            const inS = priced.filter(d => seasonOf(new Date(d.ts)) === sy);
+            if (inS.length) return inS.reduce((s, d) => s + d.price, 0) / inS.reduce((s, d) => s + d.qty, 0);
+            const end = new Date(sy + 1, SEASON_START, 1).getTime();
+            const before = priced.filter(d => d.ts < end).sort((a, b) => b.ts - a.ts)[0];
+            return before ? before.price / before.qty : null; // aucun prix connu à cette époque
+        }
+
+        function renderCosts(seasonTotals, curS) {
+            const el = document.getElementById('cost-content');
+            const priced = state.deliveries.filter(d => d.price > 0 && d.qty > 0);
+            if (!priced.length) {
+                el.innerHTML = `<p class="text-xs text-gray-500">Ajoute le prix de tes livraisons (onglet <b>Journal</b> → Livraisons, ou à la prochaine livraison) pour voir ici le prix du sac et le coût de chaque saison.</p>`;
+                return;
+            }
+            const avg = priced.reduce((s, d) => s + d.price, 0) / priced.reduce((s, d) => s + d.qty, 0);
+            const last = priced.reduce((a, b) => (b.ts > a.ts ? b : a));
+            const seasons = Object.keys(seasonTotals).map(Number).sort((a, b) => b - a);
+            el.innerHTML = `
+                <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
+                        <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">Prix moyen payé</span>
+                        <div class="text-lg font-black text-slate-800">${fmtEuro(avg)}</div>
+                        <div class="text-xs font-bold text-gray-500">par sac</div>
+                    </div>
+                    <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
+                        <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">Dernier achat</span>
+                        <div class="text-lg font-black text-slate-800">${fmtEuro(last.price / last.qty)}</div>
+                        <div class="text-xs font-bold text-gray-500">le ${fmtDate(last.ts)}</div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    ${seasons.map(s => {
+                        const p = priceForSeason(s);
+                        return `
+                        <div class="bg-ios-bg p-3 rounded-xl border border-gray-100 flex flex-col items-center">
+                            <span class="text-[10px] font-black text-ios-secondary uppercase">${seasonLabel(s)}${s === curS ? ' · en cours' : ''}</span>
+                            ${p === null
+                                ? '<span class="text-xs font-bold text-gray-400 mt-1">prix inconnu</span>'
+                                : `<span class="font-black text-slate-800 text-lg">≈ ${fmtEuro0(seasonTotals[s] * p)}</span>`}
+                        </div>`; }).join('')}
+                </div>
+                <p class="text-[10px] text-gray-400 mt-3">Estimation : sacs mis dans la chaudière pendant la saison × prix du sac de cette saison (ou du dernier achat avant). Ajoute tes anciennes factures pour remplir les saisons « prix inconnu ».</p>`;
+        }
+
+        // ==========================================================
+        // MOTEUR D'AUTONOMIE (calcul par saison)
+        // 1) Chaque remplissage est réparti sur les jours qui le séparent du suivant.
+        //    On obtient une consommation jour par jour, puis une consommation habituelle
+        //    pour chaque mois de l'année : la MÉDIANE des différentes années, pour qu'une
+        //    absence ou un oubli de saisie ne fausse pas la normale.
+        // 2) On compare les 30 derniers jours à ce que ces MÊMES jours consomment d'habitude :
+        //    ça donne l'écart récent (ex. +20 % si l'hiver est plus froid que la normale).
+        // 3) On simule jour par jour avec la normale de chaque mois. L'écart récent compte
+        //    pleinement au début puis s'estompe sur 30 jours (un coup de froid ne dure pas).
+        // ==========================================================
+        function consumptionSegments() {
+            const segs = []; let pending = 0;
+            const D = state.data;
+            for (let k = 0; k < D.length - 1; k++) {
+                pending += D[k].sacs;
+                const span = D[k + 1].ts - D[k].ts;
+                if (span <= 0) continue; // saisies à la même heure : regroupées avec la suivante
+                segs.push({ start: D[k].ts, end: D[k + 1].ts, perDay: pending / (span / DAY) });
+                pending = 0;
+            }
+            return segs;
+        }
+
+        // Parcourt les segments jour par jour entre "from" et "to" :
+        // fn(mois, sacs, jours, année, ignoré) — "ignoré" = dans une absence / un trou déclaré
+        function walkSegments(segs, from, to, fn) {
+            for (const s of segs) {
+                let t = Math.max(s.start, from);
+                const end = Math.min(s.end, to);
+                while (t < end) {
+                    const d = new Date(t);
+                    const nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+                    const segEnd = Math.min(nextMidnight, end);
+                    const days = (segEnd - t) / DAY;
+                    fn(d.getMonth(), s.perDay * days, days, d.getFullYear(), isExcluded((t + segEnd) / 2));
+                    t = segEnd;
+                }
+            }
+        }
+
+        // Consommation habituelle (sacs par jour) pour chaque mois de l'année
+        function monthlyRates(segs) {
+            const per = {}; // "année-mois" -> consommation et jours observés
+            walkSegments(segs, -Infinity, Infinity, (m, sacs, days, y, excl) => {
+                if (excl) return; // absences et trous ne comptent pas dans la normale
+                const k = y + '-' + m;
+                if (!per[k]) per[k] = { m: m, c: 0, o: 0 };
+                per[k].c += sacs; per[k].o += days;
+            });
+            const lists = Array.from({ length: 12 }, () => []);
+            Object.values(per).forEach(v => { if (v.o >= 7) lists[v.m].push(v.c / v.o); });
+            const raw = lists.map(l => l.length ? median(l) : null);
+            if (raw.every(r => r === null)) return null;
+            // Mois jamais (ou trop peu) observé : moyenne des mois voisins connus
+            return raw.map((r, m) => {
+                if (r !== null) return r;
+                let prev = null, next = null;
+                for (let i = 1; i < 12 && prev === null; i++) prev = raw[(m - i + 12) % 12];
+                for (let i = 1; i < 12 && next === null; i++) next = raw[(m + i) % 12];
+                return (prev + next) / 2;
+            });
+        }
+
+        // Renvoie le nombre de jours d'autonomie, ou null s'il n'y a pas encore assez de données
+        function predictAutonomy(stock) {
+            const segs = consumptionSegments();
+            const rates = monthlyRates(segs);
+            if (!rates) return null;
+
+            // Écart récent : 30 derniers jours observés comparés à la normale des mêmes jours
+            let ratio = 1;
+            const lastObs = segs[segs.length - 1].end;
+            if (Date.now() - lastObs < 45 * DAY) {
+                let actual = 0, expected = 0, days = 0;
+                walkSegments(segs, lastObs - 30 * DAY, lastObs, (m, sacs, d, y, excl) => {
+                    if (excl) return;
+                    actual += sacs; expected += rates[m] * d; days += d;
+                });
+                if (days >= 10 && expected > 0) ratio = Math.min(2, Math.max(0.5, actual / expected));
+            }
+
+            let s = stock, n = 0;
+            const day = new Date();
+            while (n < 365) {
+                const fade = Math.max(0, 1 - n / 30);
+                const rate = rates[day.getMonth()] * (1 + (ratio - 1) * fade);
+                s -= Math.max(rate, 0.01);
+                if (s < 0) break;
+                n++;
+                day.setDate(day.getDate() + 1);
+            }
+            return n;
+        }
+
+        // Sacs ajoutés habituellement chaque mois de l'année (médiane des années ;
+        // un mois n'est compté que s'il a été observé au moins à moitié, absences et trous retirés)
+        function typicalMonthly() {
+            const per = {};
+            state.data.forEach(d => {
+                if (isExcluded(d.ts)) return;
+                const k = d.date.getFullYear() + '-' + d.date.getMonth(); per[k] = (per[k] || 0) + d.sacs;
+            });
+            const today = new Date(), first = state.data[0].date;
+            const lists = Array.from({ length: 12 }, () => []);
+            let y = first.getFullYear(), m = first.getMonth();
+            while (y < today.getFullYear() || (y === today.getFullYear() && m <= today.getMonth())) {
+                const dim = new Date(y, m + 1, 0).getDate();
+                const startDay = (y === first.getFullYear() && m === first.getMonth()) ? first.getDate() : 1;
+                const endDay = (y === today.getFullYear() && m === today.getMonth()) ? today.getDate() : dim;
+                let obsDays = 0;
+                for (let day = startDay; day <= endDay; day++) {
+                    if (!isExcluded(new Date(y, m, day, 12).getTime())) obsDays++;
+                }
+                const frac = obsDays / dim;
+                if (frac >= 0.5) lists[m].push((per[y + '-' + m] || 0) / frac);
+                m++; if (m > 11) { m = 0; y++; }
+            }
+            return lists.map(l => l.length ? median(l) : 0);
+        }
+
+        // ==========================================================
+        // ABSENCES ET TROUS
+        // ==========================================================
+
+        // Saisons contenant une période ignorée : total "en temps normal"
+        // = sacs de la saison - conso réelle pendant la période + conso habituelle sur ces jours
+        function seasonNormalEstimates(sv) {
+            const res = {};
+            if (!state.periods.length || !state.data.length) return res;
+            const segs = consumptionSegments();
+            const rates = monthlyRates(segs);
+            if (!rates) return res;
+            const actual = {}, typical = {}, days = {};
+            walkSegments(segs, -Infinity, Infinity, (m, sacs, d, y, excl) => {
+                if (!excl) return;
+                const s = seasonOf(new Date(y, m, 15));
+                actual[s] = (actual[s] || 0) + sacs;
+            });
+            const first = new Date(state.data[0].date); first.setHours(12, 0, 0, 0);
+            for (let d = first; d.getTime() <= Date.now(); d.setDate(d.getDate() + 1)) {
+                if (!isExcluded(d.getTime())) continue;
+                const s = seasonOf(d);
+                typical[s] = (typical[s] || 0) + rates[d.getMonth()];
+                days[s] = (days[s] || 0) + 1;
+            }
+            Object.keys(days).forEach(s => {
+                if (sv[s] === undefined) return;
+                res[s] = { normal: sv[s] - (actual[s] || 0) + typical[s], days: days[s] };
+            });
+            return res;
+        }
+
+        // Trous repérés automatiquement : au moins 14 jours en saison de chauffe
+        // avec moins de 40 % de la consommation habituelle
+        function detectGaps() {
+            const D = state.data;
+            if (D.length < 10) return [];
+            const rates = monthlyRates(consumptionSegments());
+            if (!rates) return [];
+            const out = [];
+            for (let k = 0; k < D.length - 1; k++) {
+                const a = D[k], b = D[k + 1];
+                const days = (b.ts - a.ts) / DAY;
+                if (days < 14) continue;
+                if (state.dismissedGaps.includes(a.ts)) continue;
+                if (state.periods.some(p => p.start < b.ts && p.end > a.ts)) continue; // déjà classé
+                let expected = 0, heating = 0, n = 0;
+                for (let t = a.ts; t < b.ts; t += DAY) {
+                    const m = new Date(t).getMonth();
+                    expected += rates[m] * Math.min(1, (b.ts - t) / DAY);
+                    n++; if (m >= 9 || m <= 3) heating++; // octobre → avril
+                }
+                if (heating / n < 0.5 || expected < 8) continue;
+                if (a.sacs / expected < 0.4) out.push({ start: a.ts, end: b.ts, days: Math.round(days), sacs: a.sacs, expected: Math.round(expected) });
+            }
+            return out;
+        }
+
+        function periodText(p) {
+            return `${fmtDate(p.start)} → ${fmtDate(p.end - 1)}`;
+        }
+
+        function renderPeriods() {
+            const gaps = detectGaps();
+            const btn = 'px-2 py-1.5 rounded-lg text-[11px] font-bold btn-press';
+            document.getElementById('gap-suggestions').innerHTML = !gaps.length ? '' : `
+                <div class="p-4 border-b bg-blue-50">
+                    <p class="text-xs font-bold text-slate-700 mb-1">Trous repérés dans tes saisies : c'était quoi ?</p>
+                    ${gaps.map(g => `
+                        <div class="py-2 border-t border-blue-100">
+                            <div class="text-xs font-bold">${fmtDate(g.start)} → ${fmtDate(g.end)} <span class="font-normal text-gray-500">(${g.days} j)</span></div>
+                            <div class="text-[11px] text-gray-500 mb-2">${fmtSacs(g.sacs)} sacs au lieu d'environ ${g.expected} d'habitude</div>
+                            <div class="flex flex-wrap gap-1">
+                                <button onclick="markGap(${g.start},${g.end},'absence')" class="${btn} bg-brand-500 text-white">Absence</button>
+                                <button onclick="markGap(${g.start},${g.end},'oubli')" class="${btn} bg-white border border-gray-200">Pas noté</button>
+                                <button onclick="markGap(${g.start},${g.end},'inconnu')" class="${btn} bg-white border border-gray-200">Je ne sais pas</button>
+                                <button onclick="dismissGap(${g.start})" class="${btn} bg-white border border-gray-200 text-gray-500">C'était normal</button>
+                            </div>
+                        </div>`).join('')}
+                </div>`;
+
+            const el = document.getElementById('period-list');
+            const list = [...state.periods].sort((a, b) => b.start - a.start);
+            if (!list.length) {
+                el.innerHTML = gaps.length ? '' : '<p class="p-4 text-xs text-gray-400 text-center">Aucune absence enregistrée.</p>';
+                return;
+            }
+            el.innerHTML = list.map(p => `
+                <div class="flex items-center justify-between p-4 border-b last:border-0 gap-2">
+                    <div class="text-xs font-bold">${periodText(p)}<br><span class="text-ios-secondary font-normal">${Math.round((p.end - p.start) / DAY)} j · ${KIND_LABELS[p.kind]}</span></div>
+                    <button onclick="deletePeriod(${p.id})" class="text-red-400 font-bold text-2xl w-8 active:scale-90 transition-transform">×</button>
+                </div>`).join('');
+        }
+
+        window.markGap = function(start, end, kind) {
+            state.periods.push(makePeriod(start, end, kind));
+            save(); updateUI();
+        };
+
+        window.dismissGap = function(start) {
+            if (!state.dismissedGaps.includes(start)) state.dismissedGaps.push(start);
+            save(); updateUI();
+        };
+
+        window.togglePeriodForm = function() {
+            const f = document.getElementById('period-form');
+            const show = f.classList.contains('hidden');
+            f.classList.toggle('hidden', !show);
+            f.classList.toggle('flex', show);
+        };
+
+        window.addPeriod = function() {
+            const s = parseDateRobust(document.getElementById('pd-start').value);
+            const e = parseDateRobust(document.getElementById('pd-end').value);
+            if (!s || !e || isNaN(s.getTime()) || isNaN(e.getTime())) { alert("Indique la date de début et la date de fin."); return; }
+            e.setDate(e.getDate() + 1); // le jour de fin est inclus
+            if (e <= s) { alert("La date de fin doit être après la date de début."); return; }
+            const kind = document.getElementById('pd-kind').value;
+            state.periods.push(makePeriod(s.getTime(), e.getTime(), kind));
+            save();
+            ['pd-start', 'pd-end'].forEach(id => document.getElementById(id).value = '');
+            togglePeriodForm();
+            updateUI();
+        };
+
+        window.deletePeriod = function(id) {
+            const p = state.periods.find(x => x.id === id);
+            if (!p) return;
+            if (!confirm(`Supprimer la période ${periodText(p)} ?\nElle comptera de nouveau dans les moyennes.`)) return;
+            state.periods = state.periods.filter(x => x.id !== id);
+            save(); updateUI();
+        };
+
+        // --- Rappel de sauvegarde ---
+        function updateBackupBanner() {
+            const el = document.getElementById('backup-banner');
+            const txt = document.getElementById('backup-banner-text');
+            let show = false;
+            if (state.data.length > 0) {
+                if (!state.lastExport) {
+                    txt.textContent = '💾 Pense à sauvegarder tes données (aucune sauvegarde enregistrée)';
+                    show = true;
+                } else {
+                    const days = Math.floor((Date.now() - state.lastExport) / DAY);
+                    if (days >= BACKUP_REMINDER_DAYS) {
+                        txt.textContent = `💾 Dernière sauvegarde il y a ${days} jours`;
+                        show = true;
+                    }
+                }
+            }
+            el.classList.toggle('hidden', !show);
+            el.classList.toggle('flex', show);
+        }
 
         function updateUI() {
             const tb = document.getElementById('tbody-mobile');
-            
+
             // Affichage de la dernière livraison
             const displayLD = document.getElementById('last-delivery-display');
-            if (state.lastDeliveryDate && state.lastDeliveryQty) {
+            const ld = lastDelivery();
+            if (ld) {
                 displayLD.classList.remove('hidden');
-                document.getElementById('ld-qty').textContent = state.lastDeliveryQty;
-                document.getElementById('ld-date').textContent = new Date(state.lastDeliveryDate).toLocaleDateString('fr-FR', {day: '2-digit', month: '2-digit', year: 'numeric'});
+                document.getElementById('ld-qty').textContent = ld.qty;
+                document.getElementById('ld-date').textContent = fmtDate(ld.ts);
             } else {
                 displayLD.classList.add('hidden');
             }
+
+            updateBackupBanner();
+            renderDeliveries();
+            renderPeriods();
 
             if (state.data.length === 0) {
                 document.getElementById('last-date-mobile').textContent = "Aucune donnée";
@@ -492,83 +1038,30 @@
                 return;
             }
 
+            const now = Date.now();
             const last = state.data[state.data.length - 1];
             document.getElementById('last-date-mobile').textContent = "Dernier ajout : " + last.date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-            
-            const vol30 = state.data.reduce((acc, d) => d.ts > (last.ts - 30*86400000) ? acc + d.sacs : acc, 0);
-            
-            const firstEverDate = state.data[0].date;
-            const actualDaysActive = Math.ceil((last.date - firstEverDate) / 86400000);
-            const divisor = Math.min(30, Math.max(1, actualDaysActive));
-            const avg = vol30 / divisor;
-            
-            document.getElementById('kpi-30d').textContent = vol30.toFixed(1);
+
+            // Sacs ajoutés pendant les 30 derniers jours (jusqu'à aujourd'hui)
+            const vol30 = state.data.reduce((acc, d) => (d.ts > now - 30 * DAY && d.ts <= now) ? acc + d.sacs : acc, 0);
+            const daysActive = Math.ceil((now - state.data[0].ts) / DAY);
+            const divisor = Math.min(30, Math.max(1, daysActive));
+            const avg = vol30 / divisor; // sacs par jour
+
+            document.getElementById('kpi-30d').textContent = fmtSacs(vol30);
             document.getElementById('kpi-avg').textContent = avg.toFixed(1);
-            
-            // --- MOTEUR D'AUTONOMIE PRÉDICTIVE ---
-            let autonomiePrevue = 0;
-            let dateEpuisement = new Date();
-            
-            if (state.stock > 0 && state.data.length > 0) {
-                const monthSacs = Array(12).fill(0);
-                const monthActiveYears = Array(12).fill(0);
-                const minYear = state.data[0].date.getFullYear();
-                const maxYear = state.data[state.data.length - 1].date.getFullYear();
-                const minMonth = state.data[0].date.getMonth();
-                const maxMonth = state.data[state.data.length - 1].date.getMonth();
 
-                for (let y = minYear; y <= maxYear; y++) {
-                    for (let m = 0; m < 12; m++) {
-                        if (y === minYear && m < minMonth) continue;
-                        if (y === maxYear && m > maxMonth) continue;
-                        monthActiveYears[m]++;
-                    }
-                }
-
-                state.data.forEach(d => { monthSacs[d.date.getMonth()] += d.sacs; });
-
-                const dailyBurnRateByMonth = Array(12).fill(0);
-                for (let m = 0; m < 12; m++) {
-                    if (monthActiveYears[m] > 0) {
-                        const daysInM = new Date(2023, m + 1, 0).getDate();
-                        dailyBurnRateByMonth[m] = (monthSacs[m] / monthActiveYears[m]) / daysInM;
-                    }
-                    if (dailyBurnRateByMonth[m] === 0) dailyBurnRateByMonth[m] = 0.05; 
-                }
-
-                let severityRatio = 1.0;
-                const currentMonth = last.date.getMonth();
-                
-                if (dailyBurnRateByMonth[currentMonth] > 0) {
-                    if (avg > 0) {
-                        severityRatio = avg / dailyBurnRateByMonth[currentMonth];
-                    } else {
-                        severityRatio = 0.2; 
-                    }
-                    if (severityRatio < 0.2) severityRatio = 0.2;
-                    if (severityRatio > 2.0) severityRatio = 2.0;
-                }
-
-                let currentStock = state.stock;
-                let simDate = new Date(); 
-                if (last.date > simDate) simDate = new Date(last.date); 
-
-                while (currentStock > 0 && autonomiePrevue < 365) { 
-                    const m = simDate.getMonth();
-                    const adjustedRate = dailyBurnRateByMonth[m] * severityRatio;
-                    currentStock -= adjustedRate;
-                    if (currentStock >= 0) autonomiePrevue++;
-                    simDate.setDate(simDate.getDate() + 1); 
-                }
-                
-                if (last.date > dateEpuisement) dateEpuisement = new Date(last.date);
-                dateEpuisement.setDate(dateEpuisement.getDate() + autonomiePrevue);
-            }
+            // --- AUTONOMIE ---
+            const autonomiePrevue = state.stock > 0 ? predictAutonomy(state.stock) : 0;
+            const dateEpuisement = new Date();
+            if (autonomiePrevue) dateEpuisement.setDate(dateEpuisement.getDate() + autonomiePrevue);
 
             const textElement = document.getElementById('kpi-autonomie-texte');
             textElement.className = "text-xs font-medium mt-1 text-slate-400"; // Reset style
 
-            if (autonomiePrevue === 0) {
+            if (autonomiePrevue === null) {
+                textElement.textContent = `Pas encore assez de données`;
+            } else if (autonomiePrevue === 0) {
                 textElement.textContent = `Stock vide ou insuffisant`;
                 textElement.classList.add('text-red-500', 'font-bold');
             } else if (autonomiePrevue <= 14) {
@@ -580,23 +1073,24 @@
                 textElement.textContent = `Jusqu'en ${moisEpuisement}`;
                 textElement.classList.add('text-brand-500');
             } else {
-                textElement.textContent = `Couvre tout l'été`;
+                textElement.textContent = `Plus d'un an de stock`;
                 textElement.classList.add('text-brand-500');
             }
 
-            document.getElementById('kpi-autonomie').textContent = autonomiePrevue >= 365 ? "> 365" : autonomiePrevue;
-            // ----------------------------------------------------
+            document.getElementById('kpi-autonomie').textContent =
+                autonomiePrevue === null ? "—" : (autonomiePrevue >= 365 ? "> 365" : autonomiePrevue);
 
             document.getElementById('entry-count').textContent = state.data.length;
 
+            // Journal complet
             tb.innerHTML = '';
-            [...state.data].reverse().slice(0, 100).forEach(d => {
+            [...state.data].reverse().forEach(d => {
                 tb.insertAdjacentHTML('beforeend', `
                     <tr class="border-b last:border-0 hover:bg-slate-50 transition-colors">
-                        <td class="p-4 text-xs font-bold capitalize">${d.date.toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'short'})}<br><span class="text-ios-secondary font-normal">${d.date.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}</span></td>
+                        <td class="p-4 text-xs font-bold capitalize">${d.date.toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'short', year:'numeric'})}<br><span class="text-ios-secondary font-normal">${d.date.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}</span></td>
                         <td class="p-4 text-right font-black text-brand-600 text-lg">+${d.sacs}</td>
                         <td class="p-4 w-12 text-center align-middle">
-                            <button onclick="deleteEntry(${d.ts})" class="text-red-400 font-bold text-2xl active:scale-90 transition-transform">×</button>
+                            <button onclick="deleteEntry(${d.id})" class="text-red-400 font-bold text-2xl active:scale-90 transition-transform">×</button>
                         </td>
                     </tr>
                 `);
@@ -609,18 +1103,32 @@
             const gY = document.getElementById('year-grid-mobile');
             if (state.data.length === 0) {
                 gY.innerHTML = '<p class="text-xs text-gray-400 col-span-2">Aucune donnée</p>';
+                renderCosts({}, null);
                 return;
             }
 
-            const ym = {}; const minD = state.data[0].date; const maxD = state.data[state.data.length - 1].date;
-            state.data.forEach(d => { const y = d.date.getFullYear(); ym[y] = (ym[y]||0) + d.sacs; });
-            
+            const today = new Date();
+            const curS = seasonOf(today);
+            const firstD = state.data[0].date;
+            const firstS = seasonOf(firstD);
+            // Première saison incomplète si les saisies commencent après le 15 octobre
+            const firstPartial = firstD.getTime() > new Date(firstS, SEASON_START + 1, 15).getTime();
+
+            const sv = {};
+            state.data.forEach(d => { const s = seasonOf(d.date); sv[s] = (sv[s] || 0) + d.sacs; });
+            const seasons = Object.keys(sv).map(Number).sort((a, b) => b - a);
+            // Saisons avec une absence / un trou : estimation "en temps normal"
+            const est = seasonNormalEstimates(sv);
+            const comparable = s => est[s] ? est[s].normal : sv[s];
+
             gY.innerHTML = '';
-            Object.keys(ym).sort((a,b) => b-a).forEach(y => {
+            seasons.forEach(s => {
+                const note = s === curS ? 'en cours' : (s === firstS && firstPartial ? 'incomplète' : '');
                 gY.insertAdjacentHTML('beforeend', `
-                    <div class="bg-ios-bg p-3 rounded-xl border border-gray-100 flex flex-col justify-center items-center">
-                        <span class="text-[10px] font-black text-ios-secondary block uppercase tracking-tighter">${y}</span>
-                        <span class="font-black text-slate-800 text-lg">${ym[y]} <small class="text-[10px] font-normal text-gray-500">sacs</small></span>
+                    <div class="bg-ios-bg p-3 rounded-xl border border-gray-100 flex flex-col justify-center items-center text-center">
+                        <span class="text-[10px] font-black text-ios-secondary block uppercase tracking-tighter">${seasonLabel(s)}${note ? ' · ' + note : ''}</span>
+                        <span class="font-black text-slate-800 text-lg">${fmtSacs(sv[s])} <small class="text-[10px] font-normal text-gray-500">sacs</small></span>
+                        ${est[s] ? `<span class="text-[10px] font-bold text-gray-500 leading-tight">≈ ${Math.round(est[s].normal)} en temps normal<br>(${est[s].days} j d'absence ou de trou)</span>` : ''}
                     </div>
                 `);
             });
@@ -628,125 +1136,105 @@
             const compareSelect = document.getElementById('pace-compare-select');
             const currentSelection = compareSelect.value;
             compareSelect.innerHTML = '<option value="none">Comparer avec...</option>';
-            const availableYears = Object.keys(ym).sort((a,b) => b-a);
-            const curY = maxD.getFullYear().toString();
-            
-            availableYears.forEach(y => {
-                if (y !== curY) { 
-                    compareSelect.insertAdjacentHTML('beforeend', `<option value="${y}">Année ${y}</option>`);
-                }
+            seasons.forEach(s => {
+                if (s !== curS) compareSelect.insertAdjacentHTML('beforeend', `<option value="${s}">Saison ${seasonLabel(s)}</option>`);
             });
-            if (availableYears.includes(currentSelection) && currentSelection !== curY) {
+            if (seasons.map(String).includes(currentSelection) && currentSelection !== String(curS)) {
                 compareSelect.value = currentSelection;
             }
 
-            let maxYS = 0, maxY = "----", minYS = Infinity, minY = "----";
-            const firstY = minD.getFullYear().toString();
-            const isFirstP = minD.getMonth() > 0;
-
-            for (const [y, s] of Object.entries(ym)) {
-                if (s > maxYS) { maxYS = s; maxY = y; }
-                let elig = true;
-                if (y === curY || (y === firstY && isFirstP) || s === 0) elig = false;
-                if (elig && s < minYS) { minYS = s; minY = y; }
-            }
-            document.getElementById('ext-max-year').textContent = maxY;
-            document.getElementById('ext-max-year-val').textContent = `${maxYS} sacs`;
-            document.getElementById('ext-min-year').textContent = minYS === Infinity ? "N/A" : minY;
-            document.getElementById('ext-min-year-val').textContent = minYS === Infinity ? "Insuffisant" : `${minYS} sacs`;
+            // Records : la saison en cours et une première saison incomplète ne peuvent pas être "la plus économe"
+            // Les saisons avec une absence sont classées sur leur estimation "en temps normal" (≈)
+            let maxS = null, minS = null;
+            seasons.forEach(s => {
+                if (maxS === null || comparable(s) > comparable(maxS)) maxS = s;
+                const elig = s !== curS && !(s === firstS && firstPartial) && sv[s] > 0;
+                if (elig && (minS === null || comparable(s) < comparable(minS))) minS = s;
+            });
+            const recordVal = s => est[s] ? `≈ ${Math.round(est[s].normal)} sacs (en temps normal)` : `${fmtSacs(sv[s])} sacs`;
+            document.getElementById('ext-max-year').textContent = seasonLabel(maxS);
+            document.getElementById('ext-max-year-val').textContent = recordVal(maxS);
+            document.getElementById('ext-min-year').textContent = minS === null ? "N/A" : seasonLabel(minS);
+            document.getElementById('ext-min-year-val').textContent = minS === null ? "Insuffisant" : recordVal(minS);
 
             const monthMap = {};
             state.data.forEach(d => { const k = `${d.date.getFullYear()}-${d.date.getMonth()}`; monthMap[k] = (monthMap[k]||0) + d.sacs; });
             let maxMS = 0, maxM = "";
             for(const [k, s] of Object.entries(monthMap)) { if(s > maxMS) { maxMS = s; maxM = k; } }
-            if(maxM) { 
-                const p = maxM.split('-'); 
-                document.getElementById('ext-max-month').textContent = `${MONTHS_FULL[p[1]]} ${p[0]}`; 
-                document.getElementById('ext-max-month-val').textContent = `${maxMS} sacs ajoutés`; 
+            if(maxM) {
+                const p = maxM.split('-');
+                document.getElementById('ext-max-month').textContent = `${MONTHS_FULL[p[1]]} ${p[0]}`;
+                document.getElementById('ext-max-month-val').textContent = `${fmtSacs(maxMS)} sacs ajoutés`;
             }
 
             let totDiff = 0, count = 0;
-            for(let i=1; i<state.data.length; i++) { 
-                const diff = state.data[i].ts - state.data[i-1].ts; 
-                if(diff > 3600000) { totDiff += diff; count++; } 
+            for(let i=1; i<state.data.length; i++) {
+                const diff = state.data[i].ts - state.data[i-1].ts;
+                const a = state.data[i-1].ts, b = state.data[i].ts;
+                const inGap = state.periods.some(p => p.start < b && p.end > a); // absences exclues
+                if(diff > 3600000 && !inGap) { totDiff += diff; count++; }
             }
-            if(count > 0) { 
-                const avg = totDiff / count; 
-                document.getElementById('ext-avg-delay').textContent = `${Math.floor(avg/86400000)}j ${Math.floor((avg%86400000)/3600000)}h`; 
+            if(count > 0) {
+                const avgD = totDiff / count;
+                document.getElementById('ext-avg-delay').textContent = `${Math.floor(avgD/DAY)}j ${Math.floor((avgD%DAY)/3600000)}h`;
             }
 
+            renderCosts(sv, curS);
             renderCharts();
         }
 
-        window.toggleY = function(yStr, index) {
+        window.toggleSeason = function(label, index) {
             const chart = state.charts.yoy;
             if(!chart) return;
-            if (state.hiddenYears.has(yStr)) state.hiddenYears.delete(yStr);
-            else state.hiddenYears.add(yStr);
-            chart.setDatasetVisibility(index, !state.hiddenYears.has(yStr));
+            if (state.hiddenSeasons.has(label)) state.hiddenSeasons.delete(label);
+            else state.hiddenSeasons.add(label);
+            chart.setDatasetVisibility(index, !state.hiddenSeasons.has(label));
             chart.update();
+        }
+
+        // Sacs ajoutés par mois d'une saison, dans l'ordre septembre → août
+        function seasonMonthly(sy) {
+            const a = Array(12).fill(0);
+            state.data.forEach(d => { if (seasonOf(d.date) === sy) a[seasonIndex(d.date.getMonth())] += d.sacs; });
+            return a;
         }
 
         window.updatePaceChart = function() {
             if (state.data.length === 0) return;
 
-            const minYear = state.data[0].date.getFullYear();
-            const maxYear = state.data[state.data.length - 1].date.getFullYear();
-            const minMonth = state.data[0].date.getMonth();
-            const maxMonth = state.data[state.data.length - 1].date.getMonth();
+            const today = new Date();
+            const curS = seasonOf(today);
+            const cm = today.getMonth();
+            const ci = seasonIndex(cm);
 
-            const monthActiveYearsCount = Array(12).fill(0);
-            for(let y = minYear; y <= maxYear; y++) {
-                for(let m = 0; m < 12; m++) {
-                    if (y === minYear && m < minMonth) continue;
-                    if (y === maxYear && m > maxMonth) continue; 
-                    monthActiveYearsCount[m]++;
-                }
-            }
+            // Saison habituelle : sacs ajoutés habituellement chaque mois, cumulés depuis septembre
+            const typ = typicalMonthly();
+            let rA = 0;
+            const typCum = SEASON_MONTHS.map(m => { rA += typ[m]; return parseFloat(rA.toFixed(1)); });
 
-            const sumMonthly = Array(12).fill(0); 
-            state.data.forEach(d => { sumMonthly[d.date.getMonth()] += d.sacs; });
+            const cur = seasonMonthly(curS);
+            let rC = 0; const curCum = [];
+            for (let i = 0; i <= ci; i++) { rC += cur[i]; curCum.push(rC); }
 
-            const avgMonthly = Array(12).fill(0);
-            for(let m = 0; m < 12; m++) {
-                if (monthActiveYearsCount[m] > 0) {
-                    avgMonthly[m] = sumMonthly[m] / monthActiveYearsCount[m];
-                }
-            }
-            
-            let rA = 0; 
-            const avgCum = avgMonthly.map(v => { rA+=v; return parseFloat(rA.toFixed(1)); });
-            
-            const cy = maxYear; 
-            const cm = state.data[state.data.length-1].date.getMonth(); 
-            
-            let rC = 0; const curCum = []; 
-            for(let i=0; i<=cm; i++) { 
-                rC += state.data.filter(d=>d.date.getFullYear()===cy && d.date.getMonth()===i).reduce((s,d)=>s+d.sacs,0); 
-                curCum.push(rC); 
-            }
-
-            const ytdCurrent = curCum[curCum.length - 1] || 0;
-            const ytdAverage = avgCum[cm] || 0;
-            document.getElementById('pace-ytd-summary').innerHTML = `Depuis janvier : <span class="text-brand-600 font-black text-base">${ytdCurrent} sacs</span> <span class="text-[10px] text-slate-500 font-bold uppercase ml-1">(Moyenne à ce stade : ${ytdAverage})</span>`;
+            // Comparaison équitable : mois écoulés + la part déjà passée du mois en cours
+            const ytdCurrent = curCum[ci] || 0;
+            const dimCur = new Date(today.getFullYear(), cm + 1, 0).getDate();
+            const ytdTypical = Math.round((ci > 0 ? typCum[ci - 1] : 0) + typ[cm] * today.getDate() / dimCur);
+            document.getElementById('pace-ytd-summary').innerHTML = `Depuis septembre : <span class="text-brand-600 font-black text-base">${fmtSacs(ytdCurrent)} sacs</span> <span class="text-[10px] text-slate-500 font-bold uppercase ml-1">(habituellement à cette date : ${ytdTypical})</span>`;
 
             const datasets = [
-                { label:`Année en cours (${cy})`, data:curCum, borderColor:'#d97706', fill:true, backgroundColor:'rgba(217,119,6,0.1)', tension:0.3, borderWidth:3 }, 
-                { label:'Moyenne Historique', data:avgCum, borderColor:'#94a3b8', borderDash:[5,5], tension:0.3, pointRadius:0, borderWidth:2 }
+                { label:`Saison en cours (${seasonLabel(curS)})`, data:curCum, borderColor:'#d97706', fill:true, backgroundColor:'rgba(217,119,6,0.1)', tension:0.3, borderWidth:3 },
+                { label:'Saison habituelle', data:typCum, borderColor:'#94a3b8', borderDash:[5,5], tension:0.3, pointRadius:0, borderWidth:2 }
             ];
 
             const compareSelect = document.getElementById('pace-compare-select');
-            const compYear = compareSelect ? compareSelect.value : 'none';
-            
-            if (compYear !== 'none') {
-                const compYearInt = parseInt(compYear);
-                let rComp = 0; const compCum = [];
-                for(let i=0; i<12; i++) {
-                    rComp += state.data.filter(d=>d.date.getFullYear()===compYearInt && d.date.getMonth()===i).reduce((s,d)=>s+d.sacs,0);
-                    compCum.push(rComp);
-                }
+            const compSeason = compareSelect ? compareSelect.value : 'none';
+            if (compSeason !== 'none') {
+                const sy = parseInt(compSeason, 10);
+                let rComp = 0;
+                const compCum = seasonMonthly(sy).map(v => (rComp += v));
                 datasets.push({
-                    label:`Comparaison (${compYear})`, data:compCum, borderColor:'#3b82f6',
+                    label:`Saison ${seasonLabel(sy)}`, data:compCum, borderColor:'#3b82f6',
                     fill:false, tension:0.3, borderWidth:2, pointRadius:2
                 });
             }
@@ -755,11 +1243,11 @@
             if(state.charts.pace) state.charts.pace.destroy();
             state.charts.pace = new Chart(ctxP, {
                 type: 'line',
-                data: { labels: MONTHS, datasets: datasets }, 
-                options: { 
-                    responsive: true, maintainAspectRatio: false, 
-                    plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } }, 
-                    scales: { x: { grid: { display: false } } } 
+                data: { labels: SEASON_LABELS, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } },
+                    scales: { x: { grid: { display: false } } }
                 }
             });
         }
@@ -767,11 +1255,12 @@
         function renderCharts() {
             if (state.data.length === 0) return;
 
+            // Évolution historique mois par mois
             const mm = new Map();
             const minDate = state.data[0].date;
             const maxDate = state.data[state.data.length - 1].date;
             let cY = minDate.getFullYear(), cM = minDate.getMonth();
-            
+
             while(cY < maxDate.getFullYear() || (cY === maxDate.getFullYear() && cM <= maxDate.getMonth())) {
                 const k = `${cY}-${String(cM).padStart(2,'0')}`;
                 mm.set(k, { label: `${MONTHS[cM]} ${cY}`, total: 0 });
@@ -789,39 +1278,35 @@
                 type: 'line',
                 data: { labels: hData.map(d => d.label), datasets: [{ data: hData.map(d => d.total), borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.05)', fill: true, tension: 0.3, pointRadius: 2 }] },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, layout: { padding: { top: 20, left: 10, right: 10 } } },
-                plugins: [janLinesPlugin]
+                plugins: [seasonLinesPlugin]
             });
 
-            const dataY = {}; 
-            state.data.forEach(d => { 
-                const y = d.date.getFullYear().toString(); 
-                if(!dataY[y]) dataY[y] = Array(12).fill(0); 
-                dataY[y][d.date.getMonth()] += d.sacs; 
-            });
-            
+            // Comparaison des saisons (septembre → août)
+            const seasons = [...new Set(state.data.map(d => seasonOf(d.date)))].sort((a, b) => a - b);
             const fil = document.getElementById('filter-yoy'); fil.innerHTML = '';
-            const dsYoY = Object.keys(dataY).sort().map((y, i) => {
-                const c = COLORS[i % COLORS.length]; 
-                const isChecked = !state.hiddenYears.has(y);
-                
+            const dsYoY = seasons.map((sy, i) => {
+                const label = seasonLabel(sy);
+                const c = COLORS[i % COLORS.length];
+                const isChecked = !state.hiddenSeasons.has(label);
+
                 fil.insertAdjacentHTML('beforeend', `
                     <label class="cursor-pointer year-toggle inline-block mb-2 mr-2 btn-press" style="--brand-color: ${c};">
-                        <input type="checkbox" class="sr-only" ${isChecked ? 'checked' : ''} onchange="window.toggleY('${y}',${i})">
+                        <input type="checkbox" class="sr-only" ${isChecked ? 'checked' : ''} onchange="window.toggleSeason('${label}',${i})">
                         <div class="filter-btn px-3 py-1.5 rounded-lg border-2 text-[11px] font-black transition-all flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full dot"></span>
-                            ${y}
+                            ${label}
                         </div>
                     </label>
                 `);
-                
-                return { label: y, data: dataY[y], borderColor: c, backgroundColor: c, tension: 0.4, hidden: !isChecked, borderWidth: 2, pointRadius: 2 };
+
+                return { label: label, data: seasonMonthly(sy), borderColor: c, backgroundColor: c, tension: 0.4, hidden: !isChecked, borderWidth: 2, pointRadius: 2 };
             });
 
             const ctxY = document.getElementById('chart-yoy-mobile').getContext('2d');
             if(state.charts.yoy) state.charts.yoy.destroy();
             state.charts.yoy = new Chart(ctxY, {
                 type: 'line',
-                data: { labels: MONTHS, datasets: dsYoY },
+                data: { labels: SEASON_LABELS, datasets: dsYoY },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } } } }
             });
 
@@ -838,43 +1323,65 @@
         }
 
         function addNewEntry() {
+            if (!dateEdited) refreshDate(); // date toujours à jour si tu ne l'as pas changée
             const dStr = document.getElementById('add-date').value;
             const s = parseFloat(document.getElementById('add-sacs').value);
             if (!dStr || isNaN(s)) { alert("Veuillez choisir un nombre de sacs et vérifier la date !"); return; }
             const d = new Date(dStr);
-            
-            state.data.push({ date: d, ts: d.getTime(), sacs: s });
-            state.data.sort((a,b) => a.ts - b.ts);
-            
-            const now = new Date();
-            const diffMs = Math.abs(now - d);
-            if (diffMs < 86400000) { 
-                state.stock = Math.max(0, state.stock - s);
-                document.getElementById('stock-mobile').value = state.stock;
+            const now = Date.now();
+
+            if (d.getTime() - now > 3600000) {
+                alert("⚠️ La date est dans le futur. Vérifie-la avant d'ajouter.");
+                return;
             }
 
-            save(); updateUI();
-            
+            // Remplissage d'aujourd'hui : retiré du stock. Plus ancien : on te demande.
+            let deduct = true;
+            if (now - d.getTime() > DAY) {
+                const when = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                deduct = confirm(`Ce remplissage est daté du ${when}.\n\nRetirer aussi ces ${s} sacs du stock ?\n\nOK : oui, retirer du stock\nAnnuler : non, simple ajout à l'historique`);
+            }
+
+            const before = state.stock;
+            const ded = deduct ? Math.min(s, Math.max(0, state.stock)) : 0;
+            state.stock = before - ded;
+            state.data.push(makeEntry(d.getTime(), s, ded));
+            state.data.sort((a, b) => a.ts - b.ts);
+            document.getElementById('stock-mobile').value = state.stock;
+
+            save();
+            dateEdited = false;
+            refreshDate();
             document.getElementById('add-sacs').selectedIndex = 0;
-            alert("✅ Remplissage validé et stock mis à jour !");
+            updateUI();
+
+            alert(ded > 0
+                ? `✅ Remplissage ajouté.\nStock : ${fmtSacs(before)} → ${fmtSacs(state.stock)} sacs.`
+                : `✅ Remplissage ajouté.\nStock inchangé : ${fmtSacs(state.stock)} sacs.`);
         }
 
-        function deleteEntry(ts) {
-            if (confirm("Supprimer définitivement ce remplissage ?")) {
-                const deletedItem = state.data.find(d => d.ts === ts);
-                
-                const now = new Date();
-                if (deletedItem && (now - deletedItem.date) < (86400000 * 3)) {
-                    state.stock += deletedItem.sacs;
-                    document.getElementById('stock-mobile').value = state.stock;
+        function deleteEntry(id) {
+            const item = state.data.find(d => d.id === id);
+            if (!item) return;
+
+            const giveBack = item.ded > 0 ? `\n\nLes ${fmtSacs(item.ded)} sacs retirés du stock y seront remis.` : '';
+            if (!confirm(`Supprimer définitivement ce remplissage de ${fmtSacs(item.sacs)} sacs ?${giveBack}`)) return;
+
+            if (item.ded > 0) {
+                state.stock += item.ded;
+            } else if (item.ded === undefined && Date.now() >= item.ts && Date.now() - item.ts < 3 * DAY) {
+                // Saisie faite avec une ancienne version : on ne sait pas si elle avait été retirée du stock
+                if (confirm(`Remettre ces ${fmtSacs(item.sacs)} sacs dans le stock ?\n(${fmtSacs(state.stock)} → ${fmtSacs(state.stock + item.sacs)})`)) {
+                    state.stock += item.sacs;
                 }
-
-                state.data = state.data.filter(d => d.ts !== ts);
-                save(); updateUI();
             }
+
+            state.data = state.data.filter(d => d.id !== id);
+            document.getElementById('stock-mobile').value = state.stock;
+            save(); updateUI();
         }
 
-        // --- IMPORTATION INTELLIGENTE DU STOCK ---
+        // --- IMPORTATION (avec confirmation et copie de secours) ---
         function handleImport(input) {
             const f = input.files[0]; if(!f) return;
             const r = new FileReader();
@@ -882,24 +1389,43 @@
                 const text = e.target.result;
                 const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
                 const parsed = [];
+                const parsedDeliveries = [];
                 let dIdx = -1, qIdx = -1, sIdx = -1, ldIdx = -1, lqIdx = -1;
+                let vdIdx = -1, vqIdx = -1, vpIdx = -1, vhIdx = -1; // historique des livraisons (v28)
+                let pbIdx = -1, pfIdx = -1, ptIdx = -1, tnIdx = -1; // absences / trous (v29)
+                const parsedPeriods = [], parsedDismissed = [];
+
+                // Séparateur du fichier : ";" (Excel français), tabulation ou ","
+                // (évite de couper un "1,5" en deux dans un fichier séparé par des ";")
+                const sample = lines.slice(0, 10).join('\n');
+                const sep = sample.includes(';') ? ';' : (sample.includes('\t') ? '\\t' : ',');
+                const splitRe = new RegExp('[' + sep + '](?=(?:(?:[^"]*"){2})*[^"]*$)');
+                const splitLine = l => l.split(splitRe).map(c => c.replace(/"/g, ''));
 
                 // Identification des colonnes
                 for (let i = 0; i < Math.min(10, lines.length); i++) {
-                    const cols = lines[i].split(/[,;\t](?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/"/g, ''));
-                    const low = cols.map(c => c.trim().toLowerCase());
+                    const cols = splitLine(lines[i]);
+                    const low = cols.map(c => c.trim().toLowerCase().replace(/^\uFEFF/, ''));
                     const pd = low.findIndex(c => c.includes('date') || c.includes('horodatage'));
                     const pq = low.findIndex(c => c.includes('quantit') || c.includes('sac') || c === 'qte');
                     const ps = low.findIndex(c => c === 'stock' || c === 'stock_actuel');
                     const pld = low.findIndex(c => c.includes('datelivraison') || c.includes('date_livraison'));
                     const plq = low.findIndex(c => c.includes('quantitelivraison') || c.includes('quantite_livraison'));
-                    
-                    if (pd !== -1 && pq !== -1) { 
-                        dIdx = pd; qIdx = pq; 
+
+                    if (pd !== -1 && pq !== -1) {
+                        dIdx = pd; qIdx = pq;
                         if (ps !== -1) sIdx = ps;
                         if (pld !== -1) ldIdx = pld;
                         if (plq !== -1) lqIdx = plq;
-                        break; 
+                        vdIdx = low.indexOf('livraison_date');
+                        vqIdx = low.indexOf('livraison_sacs');
+                        vpIdx = low.indexOf('livraison_prix');
+                        vhIdx = low.indexOf('livraison_historique');
+                        pbIdx = low.indexOf('periode_debut');
+                        pfIdx = low.indexOf('periode_fin');
+                        ptIdx = low.indexOf('periode_type');
+                        tnIdx = low.indexOf('trou_normal');
+                        break;
                     }
                 }
                 if (dIdx === -1) { dIdx = 0; qIdx = 1; }
@@ -909,16 +1435,40 @@
                 let impLdQty = null;
 
                 lines.forEach((l) => {
-                    const cols = l.split(/[,;\t](?=(?:(?:[^"]*"){2})*[^"]*$)/).map(c => c.replace(/"/g, ''));
+                    const cols = splitLine(l);
                     if (cols.length > Math.max(dIdx, qIdx)) {
                         const rd = cols[dIdx], rq = cols[qIdx];
                         const val = parseFloat(rq.replace(',', '.').replace(/[^0-9.-]/g, ''));
                         const dobj = parseDateRobust(rd);
                         if (dobj && !isNaN(dobj.getTime()) && !isNaN(val) && val > 0) {
-                            parsed.push({ date: dobj, ts: dobj.getTime(), sacs: val });
+                            parsed.push(makeEntry(dobj.getTime(), val, undefined));
                         }
                     }
-                    
+
+                    // Historique des livraisons (une livraison par ligne, colonnes à droite)
+                    if (vdIdx !== -1 && vqIdx !== -1 && cols.length > Math.max(vdIdx, vqIdx)) {
+                        const dd = parseDateRobust(cols[vdIdx]);
+                        const qq = parseInt(cols[vqIdx], 10);
+                        if (dd && !isNaN(dd.getTime()) && !isNaN(qq) && qq > 0) {
+                            const pp = vpIdx !== -1 && cols.length > vpIdx ? parseNumber(cols[vpIdx]) : NaN;
+                            const hh = vhIdx !== -1 && cols.length > vhIdx && cols[vhIdx].trim().toLowerCase() === 'oui';
+                            parsedDeliveries.push(makeDelivery(dd.getTime(), qq, isNaN(pp) ? null : pp, hh));
+                        }
+                    }
+
+                    // Absences / trous
+                    if (pbIdx !== -1 && pfIdx !== -1 && cols.length > Math.max(pbIdx, pfIdx)) {
+                        const ps = parseDateRobust(cols[pbIdx]), pe = parseDateRobust(cols[pfIdx]);
+                        if (ps && pe && !isNaN(ps.getTime()) && !isNaN(pe.getTime()) && pe > ps) {
+                            const kind = ptIdx !== -1 && cols.length > ptIdx ? cols[ptIdx].trim() : 'inconnu';
+                            parsedPeriods.push(makePeriod(ps.getTime(), pe.getTime(), kind));
+                        }
+                    }
+                    if (tnIdx !== -1 && cols.length > tnIdx) {
+                        const tn = parseDateRobust(cols[tnIdx]);
+                        if (tn && !isNaN(tn.getTime())) parsedDismissed.push(tn.getTime());
+                    }
+
                     // On capte les infos de stock à la toute première ligne valide
                     if (importedStock === null && sIdx !== -1 && cols.length > sIdx && cols[sIdx].trim() !== '') {
                         const parsedStk = parseInt(cols[sIdx].trim());
@@ -934,15 +1484,31 @@
                     }
                 });
 
-                if(parsed.length > 0) { 
-                    state.data = parsed.sort((a,b) => a.ts - b.ts); 
-                    
+                if(parsed.length > 0) {
+                    if (state.data.length > 0) {
+                        const ok = confirm(`Remplacer tes ${state.data.length} saisies actuelles par les ${parsed.length} du fichier ?\n\nUne copie de secours de tes données actuelles sera gardée sur l'iPhone.`);
+                        if (!ok) { input.value = ''; return; }
+                        try { localStorage.setItem(BACKUP_KEY, JSON.stringify(payload())); } catch (err) {}
+                    }
+
+                    state.data = parsed.sort((a,b) => a.ts - b.ts);
+
                     if (importedStock !== null && !isNaN(importedStock)) state.stock = importedStock;
-                    if (impLdDate !== null && !isNaN(impLdDate)) state.lastDeliveryDate = impLdDate;
-                    if (impLdQty !== null && !isNaN(impLdQty)) state.lastDeliveryQty = impLdQty;
-                    
+                    if (parsedDeliveries.length > 0) {
+                        state.deliveries = parsedDeliveries;
+                    } else if (impLdDate !== null && impLdQty !== null) {
+                        // Fichier d'une ancienne version : seule la dernière livraison y figure
+                        const already = state.deliveries.some(d => Math.abs(d.ts - impLdDate) < DAY && d.qty === impLdQty);
+                        if (!already) state.deliveries.push(makeDelivery(impLdDate, impLdQty, null, false));
+                    }
+                    // Absences : reprises du fichier s'il en contient (sinon on garde celles déjà notées)
+                    if (pbIdx !== -1) {
+                        state.periods = parsedPeriods;
+                        state.dismissedGaps = parsedDismissed;
+                    }
+
                     document.getElementById('stock-mobile').value = state.stock;
-                    save(); updateUI(); 
+                    save(); updateUI();
                     alert(`✅ Import réussi : ${parsed.length} lignes chargées.\nStock et livraisons restaurés.`);
                 } else {
                     alert("❌ Erreur : Aucune donnée lisible. Vérifiez le format.");
@@ -952,44 +1518,115 @@
             r.readAsText(f);
         }
 
-        function save() { 
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({ 
-                data: state.data.map(d=>({ts:d.ts, sacs:d.sacs})), 
+        function payload() {
+            const ld = lastDelivery();
+            return {
+                data: state.data.map(d => ({ ts: d.ts, sacs: d.sacs, ded: d.ded })),
                 stock: state.stock,
-                lastDeliveryDate: state.lastDeliveryDate,
-                lastDeliveryQty: state.lastDeliveryQty
-            })); 
-        }
-        
-        // --- EXPORTATION BLINDÉE EN 1ÈRE LIGNE ---
-        function exportCSV() {
-            if(state.data.length === 0) { alert("Aucune donnée à exporter."); return; }
-            
-            let csv = "Date;Quantité;Stock;Date_Livraison;Quantite_Livraison\n";
-            
-            state.data.forEach((d, index) => {
-                const dt = d.date;
-                const dateStr = `${dt.getFullYear()}-${(dt.getMonth()+1).toString().padStart(2,'0')}-${dt.getDate().toString().padStart(2,'0')} ${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}`;
-                
-                // Le stock et la livraison sont mis tout en haut pour être sûrs d'être vus et lus
-                const stockStr = (index === 0) ? state.stock : "";
-                const ldDateStr = (index === 0 && state.lastDeliveryDate) ? new Date(state.lastDeliveryDate).toISOString() : "";
-                const ldQtyStr = (index === 0 && state.lastDeliveryQty) ? state.lastDeliveryQty : "";
-                
-                csv += `${dateStr};${d.sacs};${stockStr};${ldDateStr};${ldQtyStr}\n`;
-            });
-            
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a'); a.href = url; a.download = 'PelletsApp_Export.csv'; a.click();
+                deliveries: state.deliveries.map(d => ({ ts: d.ts, qty: d.qty, price: d.price, hist: d.hist })),
+                // gardés pour que les anciennes versions retrouvent la dernière livraison
+                lastDeliveryDate: ld ? ld.ts : null,
+                lastDeliveryQty: ld ? ld.qty : null,
+                lastExport: state.lastExport,
+                periods: state.periods.map(p => ({ start: p.start, end: p.end, kind: p.kind })),
+                dismissedGaps: state.dismissedGaps
+            };
         }
 
-        document.getElementById('stock-mobile').addEventListener('change', e => { 
-            state.stock = parseInt(e.target.value)||0; 
-            save(); 
-            updateUI(); 
+        function save() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload()));
+            } catch (e) {
+                alert("⚠️ Impossible d'enregistrer sur cet appareil. Fais une sauvegarde 💾 tout de suite.");
+            }
+        }
+
+        function markExported() {
+            state.lastExport = Date.now();
+            save();
+            updateBackupBanner();
+        }
+
+        function downloadBlob(blob, fileName) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = fileName;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }
+
+        function fmtCsvDate(ts) {
+            const dt = new Date(ts);
+            return `${dt.getFullYear()}-${(dt.getMonth()+1).toString().padStart(2,'0')}-${dt.getDate().toString().padStart(2,'0')} ${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}`;
+        }
+
+        // --- SAUVEGARDE (EXPORT CSV) ---
+        // Sur iPhone, ouvre le menu Partager : "Enregistrer dans Fichiers" (iCloud Drive), Mail, etc.
+        async function exportCSV() {
+            if(state.data.length === 0) { alert("Aucune donnée à exporter."); return; }
+
+            let csv = "Date;Quantité;Stock;Date_Livraison;Quantite_Livraison;Livraison_Date;Livraison_Sacs;Livraison_Prix;Livraison_Historique;Periode_Debut;Periode_Fin;Periode_Type;Trou_Normal\n";
+            const ld = lastDelivery();
+            const dels = [...state.deliveries].sort((a, b) => a.ts - b.ts);
+            const pers = [...state.periods].sort((a, b) => a.start - b.start);
+            const dism = [...state.dismissedGaps].sort((a, b) => a - b);
+            const rows = Math.max(state.data.length, dels.length, pers.length, dism.length);
+
+            for (let i = 0; i < rows; i++) {
+                const d = state.data[i];
+                // Le stock et la dernière livraison sont mis tout en haut pour être sûrs d'être vus et lus
+                const stockStr = (i === 0) ? state.stock : "";
+                const ldDateStr = (i === 0 && ld) ? new Date(ld.ts).toISOString() : "";
+                const ldQtyStr = (i === 0 && ld) ? ld.qty : "";
+                // Historique des livraisons : une livraison par ligne
+                const v = dels[i];
+                const vCols = v ? `${fmtCsvDate(v.ts)};${v.qty};${v.price ? v.price.toFixed(2) : ''};${v.hist ? 'oui' : ''}` : ';;;';
+                // Absences / trous : une période par ligne ; trous déclarés normaux
+                const p = pers[i];
+                const pCols = p ? `${fmtCsvDate(p.start)};${fmtCsvDate(p.end)};${p.kind}` : ';;';
+                const nCol = dism[i] !== undefined ? fmtCsvDate(dism[i]) : '';
+                csv += `${d ? fmtCsvDate(d.ts) : ''};${d ? d.sacs : ''};${stockStr};${ldDateStr};${ldQtyStr};${vCols};${pCols};${nCol}\n`;
+            }
+
+            // Nom daté : chaque sauvegarde garde la sienne au lieu d'écraser la précédente.
+            const t = new Date();
+            const fileName = `PelletsApp_${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}.csv`;
+            // \uFEFF : pour qu'Excel affiche correctement les accents
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+
+            try {
+                const file = new File([blob], fileName, { type: 'text/csv' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({ files: [file], title: 'Sauvegarde PelletsApp' });
+                        markExported();
+                    } catch (err) {
+                        if (err.name !== 'AbortError') { downloadBlob(blob, fileName); markExported(); }
+                    }
+                    return;
+                }
+            } catch (err) { /* partage indisponible : téléchargement classique */ }
+
+            downloadBlob(blob, fileName);
+            markExported();
+        }
+
+        document.getElementById('stock-mobile').addEventListener('change', e => {
+            state.stock = parseInt(e.target.value)||0;
+            save();
+            updateUI();
         });
-        
+
+        // La date n'est plus remise à jour automatiquement si tu la modifies toi-même
+        ['input', 'change'].forEach(ev => document.getElementById('add-date').addEventListener(ev, () => { dateEdited = true; }));
+
+        // Retour dans l'app (après un passage en arrière-plan) : date et chiffres remis à jour
+        function onReturn() {
+            if (!dateEdited) refreshDate();
+            updateUI();
+        }
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onReturn(); });
+        window.addEventListener('pageshow', e => { if (e.persisted) onReturn(); });
+
         init();
     </script>
 </body>
