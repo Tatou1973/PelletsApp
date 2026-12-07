@@ -250,6 +250,9 @@
                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Autonomie</span>
                     <div class="text-5xl font-black mt-1" id="kpi-autonomie">0</div>
                     <p id="kpi-autonomie-texte" class="text-slate-400 text-xs font-medium mt-1 text-brand-500">Prédiction intelligente</p>
+                    <!-- Fourchette selon l'hiver et date pour racheter -->
+                    <p id="kpi-range" class="hidden text-[11px] text-slate-300 mt-2 leading-snug"></p>
+                    <p id="kpi-buy" class="hidden text-[11px] font-bold mt-1 leading-snug"></p>
                 </div>
                 <div class="text-right flex flex-col items-end">
                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Stock Restant</span>
@@ -281,6 +284,65 @@
     <!-- ============================================== -->
     <div id="tab-analytics" class="tab-content">
         <h1 class="text-3xl font-extrabold mb-6 px-1 text-slate-800">📈 Analyses</h1>
+
+        <!-- Stock prévu (prévision en fourchette) -->
+        <div class="ios-card p-4">
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-2">Stock prévu</h3>
+            <p id="stock-forecast-text" class="text-sm font-bold text-slate-800 mb-1"></p>
+            <p class="text-[11px] text-gray-500 mb-3">La zone grise montre ce que deviendrait ton stock si cet hiver ressemblait à chacun de tes derniers hivers, du plus gourmand au plus sobre.</p>
+            <div id="stock-legend" class="flex flex-wrap gap-3 mb-2 text-[11px] font-bold text-gray-500"></div>
+            <div class="chart-container" style="height: 240px;">
+                <canvas id="chart-stock"></canvas>
+            </div>
+        </div>
+
+        <!-- Ta saison par rapport aux autres (fourchette) -->
+        <div class="ios-card p-4">
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-2">Ta saison par rapport aux autres</h3>
+            <p id="band-verdict" class="text-base font-black text-slate-800 mb-3"></p>
+            <div class="grid grid-cols-3 gap-2 mb-3">
+                <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
+                    <span class="text-[10px] text-ios-secondary uppercase font-bold block">Cette saison</span>
+                    <span id="band-cur" class="text-lg font-black text-brand-600">--</span>
+                </div>
+                <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
+                    <span class="text-[10px] text-ios-secondary uppercase font-bold block">D'habitude</span>
+                    <span id="band-med" class="text-lg font-black text-slate-800">--</span>
+                </div>
+                <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
+                    <span class="text-[10px] text-ios-secondary uppercase font-bold block">Fourchette</span>
+                    <span id="band-range" class="text-lg font-black text-slate-800">--</span>
+                </div>
+            </div>
+            <p id="band-note" class="text-[11px] text-gray-500 mb-2"></p>
+            <div id="band-legend" class="flex flex-wrap gap-3 mb-2 text-[11px] font-bold text-gray-500"></div>
+            <div class="chart-container" style="height: 260px;">
+                <canvas id="chart-band"></canvas>
+            </div>
+            <select id="pace-compare-select" class="mt-3 w-full bg-ios-bg border border-gray-200 text-xs font-bold p-2 rounded-lg text-slate-700" onchange="renderBandCard()">
+                <option value="none">Afficher aussi une saison…</option>
+            </select>
+        </div>
+
+        <!-- Avant / après un changement (à froid égal) -->
+        <div class="ios-card p-4">
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-2">Avant / après un changement</h3>
+            <p class="text-xs text-gray-500 mb-3">Note la date d'un changement (réglages tado, nouvelles têtes, autre marque de pellets…). L'app compare ta consommation avant et après, <b>à froid égal</b> : elle tient compte de la température dehors, jour par jour.</p>
+            <div id="meteo-box" class="mb-3"></div>
+            <div id="markers-list"></div>
+            <button onclick="toggleMarkerForm()" class="text-brand-600 text-xs font-bold btn-press mt-2">+ Ajouter un repère</button>
+            <div id="marker-form" class="hidden mt-2 p-3 bg-amber-50 rounded-xl flex-col gap-2">
+                <input type="date" id="mk-date" class="w-full bg-white p-3 rounded-xl font-bold text-base border border-gray-200">
+                <input type="text" id="mk-label" maxlength="60" placeholder="Ex. : têtes tado sur tous les radiateurs" class="w-full bg-white p-3 rounded-xl font-bold text-base border border-gray-200">
+                <button onclick="addMarker()" class="bg-brand-500 text-white p-3 rounded-xl font-black text-sm btn-press">Enregistrer le repère</button>
+            </div>
+            <details class="mt-3 text-[11px] text-gray-500">
+                <summary class="font-bold cursor-pointer">Comment c'est calculé ?</summary>
+                <p class="mt-1 leading-snug">Avant le repère (jusqu'à 2 ans, ou depuis le repère précédent), l'app regarde semaine par semaine combien de sacs tu utilisais selon le froid qu'il faisait. Elle en déduit combien il aurait fallu de sacs depuis le repère avec le froid réel de ces semaines, puis compare avec ce que tu as vraiment mis.</p>
+                <p class="mt-1 leading-snug">Seules les semaines froides comptent (moyenne sous 15 °C environ) et les absences notées sont mises de côté. Il faut au moins 8 semaines froides notées avant le repère et 2 après.</p>
+            </details>
+            <p class="text-[10px] text-gray-400 mt-3">Météo : <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="underline">Open-Meteo.com</a> (gratuit, sans compte).</p>
+        </div>
         
         <!-- Bilan Annuel -->
         <div class="ios-card p-4">
@@ -336,23 +398,6 @@
             </div>
         </div>
 
-        <!-- Trajectoire (Pace Chart avec Nouveautés YTD et Comparaison) -->
-        <div class="ios-card p-4">
-            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
-                <div>
-                    <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest">Suivi de la Trajectoire</h3>
-                    <p class="text-sm font-bold text-slate-800 mt-1" id="pace-ytd-summary">Depuis septembre : -- sacs</p>
-                </div>
-                <select id="pace-compare-select" class="bg-ios-bg border border-gray-200 text-xs font-bold p-2 rounded-lg text-slate-700 outline-none focus:ring-2 focus:ring-brand-500" onchange="window.updatePaceChart()">
-                    <option value="none">Comparer avec...</option>
-                    <!-- Rempli par JS -->
-                </select>
-            </div>
-            <div class="chart-container">
-                <canvas id="chart-pace-mobile"></canvas>
-            </div>
-        </div>
-
         <!-- Évolution Historique -->
         <div class="ios-card p-4 overflow-hidden">
             <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-4">Évolution Historique Globale</h3>
@@ -379,6 +424,7 @@
                 <span>Historique des saisies</span>
                 <span id="entry-count" class="bg-brand-100 text-brand-600 px-2 py-1 rounded-full">0</span>
             </div>
+            <p class="px-4 pt-3 pb-1 text-[11px] text-gray-500">Touche un remplissage pour le modifier ou le supprimer.</p>
             <table class="w-full text-left text-sm">
                 <tbody id="tbody-mobile" class="divide-y divide-gray-50"></tbody>
             </table>
@@ -516,11 +562,13 @@
     <!-- ============================================== -->
     <script>
         // ==========================================================
-        // PelletsApp v30
+        // PelletsApp v31
         // Saisons de chauffe, prix des sacs, mode sans réseau, absences,
-        // + fiabilité des enregistrements (copie de sécurité, récupération, historique)
+        // fiabilité des enregistrements (copie de sécurité, récupération, historique),
+        // + prévision en fourchette, saison comparée aux autres, repères avant / après à froid égal,
+        //   modification d'un remplissage
         // ==========================================================
-        const APP_VERSION = '30';
+        const APP_VERSION = '31';
 
         // Nom de sauvegarde FIXE : ne plus jamais le changer d'une version à l'autre.
         const STORAGE_KEY = 'pelletsapp_donnees';
@@ -542,6 +590,15 @@
         const JOURNAL_PAGE = 30;
         const DAY = 86400000;
 
+        // Prévision en fourchette : on prévoit de racheter 2 semaines avant la date la plus précoce
+        const BUY_MARGIN_DAYS = 14;
+        const SCENARIO_SEASONS = 5;       // derniers hivers complets utilisés pour la fourchette
+
+        // Météo (Open-Meteo, gratuit, sans compte) : températures gardées sur l'iPhone
+        const WEATHER_KEY = 'pelletsapp_meteo';
+        const WEATHER_MAX_AGE_H = 12;     // on remet la météo à jour au plus toutes les 12 h
+        const HEAT_BASE = 18;             // "froid du jour" = 18 °C − température moyenne (si positive)
+
         // Saison de chauffe : du 1er septembre au 31 août
         const SEASON_START = 8; // 8 = septembre (0 = janvier)
 
@@ -558,7 +615,8 @@
         // Clés reconnues dans la sauvegarde ; les autres sont conservées telles quelles
         // (une version plus récente de l'app ne perdra donc rien si une ancienne tourne un jour).
         const KNOWN_KEYS = ['version', 'rev', 'savedAt', 'data', 'stock', 'deliveries', 'lastDeliveryDate', 'lastDeliveryQty',
-            'lastExport', 'periods', 'dismissedGaps', 'log', 'trash', 'dismissedRecoveries'];
+            'lastExport', 'periods', 'dismissedGaps', 'log', 'trash', 'dismissedRecoveries',
+            'markers', 'meteoPlace', 'lastExportInfo'];
 
         const state = {
             data: [],
@@ -570,10 +628,14 @@
             log: [],                 // historique des modifications { t, m }
             trash: [],               // remplissages supprimés { ts, sacs, ded, deletedAt }
             dismissedRecoveries: [], // remplissages retrouvés que tu as choisi d'ignorer
+            markers: [],             // repères avant / après { id, ts, label }
+            meteoPlace: null,        // commune pour la météo { name, admin, lat, lon }
+            lastExportInfo: null,    // contenu de la dernière sauvegarde { at, count, lastTs }
+            editingId: null,         // remplissage en cours de modification dans le Journal
             rev: 0, savedAt: null, extra: {},
             lsLoaded: false, lsHadRev: false, loadError: false, persisted: null,
             currentTab: 'dashboard',
-            charts: { history: null, yoy: null, pace: null },
+            charts: { history: null, yoy: null, stock: null, band: null },
             hiddenSeasons: new Set(),
             journalAll: false, logAll: false
         };
@@ -590,6 +652,9 @@
         }
         function makeDelivery(ts, qty, price, hist) {
             return { id: nextId++, ts: ts, qty: qty, price: (price > 0 ? price : null), hist: !!hist };
+        }
+        function makeMarker(ts, label) {
+            return { id: nextId++, ts: ts, label: String(label || '').replace(/[;"\s]+/g, ' ').trim().slice(0, 60) || 'Changement' };
         }
         // Période (absence / trou) qui contient ce moment, ou null
         function periodAt(t) {
@@ -717,7 +782,10 @@
                 dismissedGaps: state.dismissedGaps,
                 log: state.log,
                 trash: state.trash,
-                dismissedRecoveries: state.dismissedRecoveries
+                dismissedRecoveries: state.dismissedRecoveries,
+                markers: state.markers.map(m => ({ ts: m.ts, label: m.label })),
+                meteoPlace: state.meteoPlace,
+                lastExportInfo: state.lastExportInfo
             });
         }
 
@@ -754,6 +822,13 @@
             state.log = Array.isArray(p.log) ? p.log.filter(l => l && num(l.t) !== null && typeof l.m === 'string').slice(-LOG_MAX) : [];
             state.trash = Array.isArray(p.trash) ? p.trash.filter(x => x && num(x.ts) !== null && num(x.sacs) > 0).slice(-TRASH_MAX) : [];
             state.dismissedRecoveries = Array.isArray(p.dismissedRecoveries) ? p.dismissedRecoveries.filter(k => typeof k === 'string').slice(-DISMISSED_MAX) : [];
+            state.markers = (Array.isArray(p.markers) ? p.markers : [])
+                .filter(m => m && num(m.ts) !== null).map(m => makeMarker(num(m.ts), m.label)).sort((a, b) => a.ts - b.ts);
+            const mp = p.meteoPlace;
+            state.meteoPlace = (mp && num(mp.lat) !== null && num(mp.lon) !== null)
+                ? { name: String(mp.name || 'Ma commune'), admin: String(mp.admin || ''), lat: num(mp.lat), lon: num(mp.lon) } : null;
+            const li = p.lastExportInfo;
+            state.lastExportInfo = (li && num(li.count) !== null) ? { at: num(li.at), count: num(li.count), lastTs: num(li.lastTs) } : null;
             state.rev = num(p.rev) || 0;
             state.savedAt = num(p.savedAt);
             state.extra = {};
@@ -889,6 +964,21 @@
             state.log.sort((a, b) => a.t - b.t);
             if (!state.trash.length && Array.isArray(p.trash)) state.trash = p.trash.slice(-TRASH_MAX);
             if (Array.isArray(p.dismissedRecoveries)) p.dismissedRecoveries.forEach(k => { if (!state.dismissedRecoveries.includes(k)) state.dismissedRecoveries.push(k); });
+            // Repères, commune et infos de sauvegarde : une ancienne version ne les connaît pas
+            (Array.isArray(p.markers) ? p.markers : []).forEach(m => {
+                if (!m || num(m.ts) === null) return;
+                const mk = makeMarker(num(m.ts), m.label);
+                if (!state.markers.some(x => dayKey(new Date(x.ts)) === dayKey(new Date(mk.ts)) && x.label === mk.label)) state.markers.push(mk);
+            });
+            state.markers.sort((a, b) => a.ts - b.ts);
+            const mp = p.meteoPlace;
+            if (!state.meteoPlace && mp && num(mp.lat) !== null && num(mp.lon) !== null) {
+                state.meteoPlace = { name: String(mp.name || 'Ma commune'), admin: String(mp.admin || ''), lat: num(mp.lat), lon: num(mp.lon) };
+            }
+            const li = p.lastExportInfo;
+            if (!state.lastExportInfo && li && num(li.count) !== null) {
+                state.lastExportInfo = { at: num(li.at), count: num(li.count), lastTs: num(li.lastTs) };
+            }
             state.rev = Math.max(state.rev, num(p.rev) || 0);
             save(`Données réunies avec la copie de sécurité${added ? ` (${added} remplissage(s) ajouté(s))` : ''}`);
             updateUI();
@@ -1206,7 +1296,7 @@
         }
 
         // Parcourt les segments jour par jour entre "from" et "to" :
-        // fn(mois, sacs, jours, année, ignoré) — "ignoré" = dans une absence / un trou déclaré
+        // fn(mois, sacs, jours, année, ignoré, début) — "ignoré" = dans une absence / un trou déclaré
         function walkSegments(segs, from, to, fn) {
             for (const s of segs) {
                 let t = Math.max(s.start, from);
@@ -1216,10 +1306,29 @@
                     const nextMidnight = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
                     const segEnd = Math.min(nextMidnight, end);
                     const days = (segEnd - t) / DAY;
-                    fn(d.getMonth(), s.perDay * days, days, d.getFullYear(), isExcluded((t + segEnd) / 2));
+                    fn(d.getMonth(), s.perDay * days, days, d.getFullYear(), isExcluded((t + segEnd) / 2), t);
                     t = segEnd;
                 }
             }
+        }
+
+        // "2026-12-07" (date locale) <-> Date
+        function dayKey(d) {
+            d = d instanceof Date ? d : new Date(d);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        function parseKey(k) { const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+
+        // Consommation estimée jour par jour : { "AAAA-MM-JJ": { c: sacs, o: part du jour couverte, excl } }
+        function dailyConsumption() {
+            const out = {};
+            walkSegments(consumptionSegments(), -Infinity, Infinity, (m, sacs, days, y, excl, t) => {
+                const k = dayKey(new Date(t));
+                const e = out[k] || (out[k] = { c: 0, o: 0, excl: false });
+                e.c += sacs; e.o += days;
+                if (excl) e.excl = true;
+            });
+            return out;
         }
 
         // Consommation habituelle (sacs par jour) pour chaque mois de l'année
@@ -1247,6 +1356,12 @@
 
         // Renvoie le nombre de jours d'autonomie, ou null s'il n'y a pas encore assez de données
         function predictAutonomy(stock) {
+            const f = forecastCore(stock);
+            return f ? f.days : null;
+        }
+
+        // Prévision centrale : jours d'autonomie + stock prévu jour après jour (path)
+        function forecastCore(stock) {
             const segs = consumptionSegments();
             const rates = monthlyRates(segs);
             if (!rates || !segs.length) return null;
@@ -1263,7 +1378,9 @@
                 if (days >= 10 && expected > 0) ratio = Math.min(2, Math.max(0.5, actual / expected));
             }
 
+            // Simulation jour par jour : l'écart récent compte pleinement au début puis s'estompe
             let s = stock, n = 0;
+            const path = [stock];
             const day = new Date();
             while (n < 365) {
                 const fade = Math.max(0, 1 - n / 30);
@@ -1271,35 +1388,99 @@
                 s -= Math.max(rate, 0.01);
                 if (s < 0) break;
                 n++;
+                path.push(s);
                 day.setDate(day.getDate() + 1);
             }
-            return n;
+            return { days: n, path: path, rates: rates, ratio: ratio };
         }
 
-        // Sacs ajoutés habituellement chaque mois de l'année (médiane des années ;
-        // un mois n'est compté que s'il a été observé au moins à moitié, absences et trous retirés)
-        function typicalMonthly() {
-            const per = {};
-            state.data.forEach(d => {
-                if (isExcluded(d.ts)) return;
-                const k = d.date.getFullYear() + '-' + d.date.getMonth(); per[k] = (per[k] || 0) + d.sacs;
-            });
-            const today = new Date(), first = state.data[0].date;
-            const lists = Array.from({ length: 12 }, () => []);
-            let y = first.getFullYear(), m = first.getMonth();
-            while (y < today.getFullYear() || (y === today.getFullYear() && m <= today.getMonth())) {
-                const dim = new Date(y, m + 1, 0).getDate();
-                const startDay = (y === first.getFullYear() && m === first.getMonth()) ? first.getDate() : 1;
-                const endDay = (y === today.getFullYear() && m === today.getMonth()) ? today.getDate() : dim;
-                let obsDays = 0;
-                for (let day = startDay; day <= endDay; day++) {
-                    if (!isExcluded(new Date(y, m, day, 12).getTime())) obsDays++;
-                }
-                const frac = obsDays / dim;
-                if (frac >= 0.5) lists[m].push((per[y + '-' + m] || 0) / frac);
-                m++; if (m > 11) { m = 0; y++; }
+        // ==========================================================
+        // SAISONS DE RÉFÉRENCE (pour les fourchettes)
+        // Les derniers hivers complets, avec les absences et les trous remplacés
+        // par la consommation habituelle (pour comparer à conditions égales).
+        // ==========================================================
+        function referenceSeasons(curS) {
+            if (!state.data.length) return [];
+            const firstD = state.data[0].date;
+            const firstS = seasonOf(firstD);
+            const firstPartial = firstD.getTime() > new Date(firstS, SEASON_START + 1, 15).getTime();
+            const out = [];
+            for (let s = curS - 1; s >= firstS && out.length < SCENARIO_SEASONS; s--) {
+                if (s === firstS && firstPartial) continue;
+                out.push(s);
             }
-            return lists.map(l => l.length ? median(l) : 0);
+            return out;
+        }
+
+        // Consommation jour par jour "à conditions égales" : absences remplacées par la normale du mois
+        function correctedDaily(rates) {
+            const daily = dailyConsumption();
+            return function (date) {
+                const k = dayKey(date);
+                const e = daily[k];
+                const normal = rates ? rates[date.getMonth()] : 0;
+                if (!e || e.o < 0.95 || isExcluded(new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12).getTime())) return normal;
+                return e.c;
+            };
+        }
+
+        // Sacs ajoutés depuis le 1er septembre, jour par jour (index 0 = 1er septembre).
+        // corrected : pendant une absence / un trou, la consommation réelle est remplacée par
+        // la consommation habituelle (même calcul que « ≈ … si tu avais été là » du bilan par saison).
+        function seasonCurve(s, days, corrected, rates, daily) {
+            const refills = {};
+            state.data.forEach(e => {
+                if (seasonOf(e.date) !== s) return;
+                const k = dayKey(e.date);
+                refills[k] = (refills[k] || 0) + e.sacs;
+            });
+            const out = [];
+            let acc = 0;
+            for (let d = 0; d < days; d++) {
+                const date = new Date(s, SEASON_START, 1 + d, 12);
+                const k = dayKey(date);
+                acc += refills[k] || 0;
+                if (corrected && rates && date.getTime() <= Date.now() && isExcluded(date.getTime())) {
+                    acc += rates[date.getMonth()] - ((daily && daily[k]) ? daily[k].c : 0);
+                }
+                out.push(acc);
+            }
+            return out;
+        }
+
+        // Prévision en fourchette : estimation centrale + un scénario par hiver de référence
+        // (si cet hiver ressemblait à l'hiver X, le stock tiendrait N jours)
+        function forecastDetail(stock) {
+            const core = forecastCore(stock);
+            if (!core) return null;
+            const today = new Date(); today.setHours(12, 0, 0, 0);
+            const curS = seasonOf(today);
+            const cons = correctedDaily(core.rates);
+            const scenarios = referenceSeasons(curS).map(s => {
+                let st = stock, n = 0;
+                const path = [stock];
+                const shift = curS - s;
+                while (n < 365) {
+                    const d = new Date(today.getFullYear() - shift, today.getMonth(), today.getDate() + n, 12);
+                    // pour une date encore à venir (au-delà des données), on prend la normale du mois
+                    const c = d.getTime() < Date.now() - DAY ? cons(d) : core.rates[d.getMonth()];
+                    st -= Math.max(c, 0.01);
+                    if (st < 0) break;
+                    n++;
+                    path.push(st);
+                }
+                return { season: s, days: n, path: path };
+            });
+            let lo = core.days, hi = core.days;
+            scenarios.forEach(sc => { lo = Math.min(lo, sc.days); hi = Math.max(hi, sc.days); });
+            return { central: core.days, path: core.path, scenarios: scenarios, lo: lo, hi: hi };
+        }
+
+        function dateIn(days) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + days); return d; }
+        // "7 décembre", "1er mars" (avec l'année si demandé)
+        function fmtDay(d, withYear) {
+            const s = d.toLocaleDateString('fr-FR', withYear ? { day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'long' });
+            return d.getDate() === 1 ? s.replace(/^1 /, '1er ') : s;
         }
 
         // ==========================================================
@@ -1628,6 +1809,10 @@
             rows.push(['Ouverte depuis', isStandalone() ? "l'icône de l'écran d'accueil ✔" : 'le navigateur ⚠️']);
             const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
             rows.push(['Sans réseau', sw ? 'prêt ✔' : "pas encore (ouvre l'app une fois avec du réseau)"]);
+            if (state.meteoPlace) {
+                const n = meteoMatchesPlace() ? meteo.v.filter(t => typeof t === 'number').length : 0;
+                rows.push(['Météo', `${state.meteoPlace.name} · ${n ? n + ' jours chargés, mise à jour ' + fmtWhen(new Date(meteo.fetchedAt)) : 'pas encore chargée'}${meteoError ? ' · dernier essai : ' + meteoError : ''}`]);
+            }
             OLD_KEYS.forEach(k => {
                 const s = storeSummary(k);
                 if (s) rows.push([`Ancienne sauvegarde (${k.replace('pellet_mobile_final_', '')})`, s + ' · conservée, jamais modifiée']);
@@ -1645,7 +1830,14 @@
             const st = document.getElementById('export-status');
             if (state.lastExport) {
                 const days = Math.floor((Date.now() - state.lastExport) / DAY);
-                st.textContent = `Dernière sauvegarde : ${fmtWhen(new Date(state.lastExport))}${days >= 1 ? ` (il y a ${days} j)` : ''}.`;
+                let t = `Dernière sauvegarde : ${fmtWhen(new Date(state.lastExport))}${days >= 1 ? ` (il y a ${days} j)` : ''}.`;
+                const info = state.lastExportInfo;
+                if (info && info.at === state.lastExport) {
+                    t += ` Elle contient ${info.count} remplissages${info.lastTs ? `, le dernier du ${fmtWhen(new Date(info.lastTs))}` : ''}.`;
+                    const newer = info.lastTs ? state.data.filter(d => d.ts > info.lastTs).length : 0;
+                    if (newer) t += ` ⚠️ ${newer} remplissage${newer > 1 ? 's' : ''} ajouté${newer > 1 ? 's' : ''} depuis : pense à refaire une sauvegarde.`;
+                }
+                st.textContent = t;
             } else {
                 st.textContent = 'Aucune sauvegarde enregistrée pour l\'instant.';
             }
@@ -1696,14 +1888,17 @@
             }
             const rows = [...D].reverse();
             const shown = state.journalAll ? rows : rows.slice(0, JOURNAL_PAGE);
-            tb.innerHTML = shown.map(d => `
-                <tr class="border-b last:border-0">
+            if (state.editingId !== null && !D.some(d => d.id === state.editingId)) state.editingId = null;
+            tb.innerHTML = shown.map(d => {
+                const open = state.editingId === d.id;
+                const row = `
+                <tr onclick="toggleEditor(${d.id})" class="border-b last:border-0 cursor-pointer active:bg-gray-50 ${open ? 'bg-amber-50' : ''}">
                     <td class="p-4 text-xs font-bold"><span class="capitalize">${d.date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span><br><span class="text-ios-secondary font-normal">${d.date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${near.has(d.id) ? '<br><span class="text-[10px] text-amber-600 font-bold">⚠️ très proche d\'une autre saisie</span>' : ''}</td>
                     <td class="p-4 text-right font-black text-brand-600 text-lg">+${fmtSacs(d.sacs)}</td>
-                    <td class="p-4 w-12 text-center align-middle">
-                        <button onclick="deleteEntry(${d.id})" class="text-red-400 font-bold text-2xl active:scale-90 transition-transform">×</button>
-                    </td>
-                </tr>`).join('');
+                    <td class="p-4 w-10 text-center align-middle text-gray-300 text-sm">${open ? '▲' : '✏️'}</td>
+                </tr>`;
+                return open ? row + editorRow(d) : row;
+            }).join('');
             if (rows.length > JOURNAL_PAGE) {
                 more.textContent = state.journalAll ? `Afficher seulement les ${JOURNAL_PAGE} derniers` : `Afficher les ${rows.length} remplissages`;
                 more.classList.remove('hidden');
@@ -1712,6 +1907,86 @@
             }
         }
         window.toggleJournalAll = function() { state.journalAll = !state.journalAll; renderJournal(); };
+
+        // ==========================================================
+        // MODIFIER UN REMPLISSAGE (dans le Journal)
+        // ==========================================================
+        function inputValueOf(ts) {
+            const d = new Date(ts);
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+            return d.toISOString().slice(0, 16);
+        }
+        function editorRow(d) {
+            const stockInfo = d.ded > 0
+                ? `Ce remplissage a été retiré du stock : si tu changes le nombre de sacs, le stock est ajusté.`
+                : `Ce remplissage n'a pas été retiré du stock : le stock ne changera pas.`;
+            return `
+                <tr class="bg-amber-50 border-b"><td colspan="3" class="px-4 pb-4 pt-1">
+                    <div class="flex flex-col gap-2">
+                        <label class="text-[11px] font-bold text-gray-500">Date et heure
+                            <input type="datetime-local" id="edit-date" value="${inputValueOf(d.ts)}" class="mt-1 w-full bg-white p-3 rounded-xl font-bold text-base text-slate-800 border border-gray-200">
+                        </label>
+                        <label class="text-[11px] font-bold text-gray-500">Nombre de sacs
+                            <input type="text" inputmode="decimal" id="edit-sacs" value="${fmtSacs(d.sacs).replace('.', ',')}" class="mt-1 w-full bg-white p-3 rounded-xl font-bold text-base text-slate-800 border border-gray-200">
+                        </label>
+                        <p class="text-[11px] text-gray-500">${stockInfo}</p>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button onclick="saveEdit(${d.id})" class="bg-brand-500 text-white p-3 rounded-xl font-black text-sm btn-press">Enregistrer</button>
+                            <button onclick="deleteEntry(${d.id})" class="bg-white text-red-600 border border-red-200 p-3 rounded-xl font-black text-sm btn-press">Supprimer</button>
+                            <button onclick="toggleEditor(${d.id})" class="bg-white text-slate-600 border border-gray-200 p-3 rounded-xl font-black text-sm btn-press">Fermer</button>
+                        </div>
+                    </div>
+                </td></tr>`;
+        }
+        window.toggleEditor = function(id) {
+            state.editingId = state.editingId === id ? null : id;
+            renderJournal();
+        };
+        window.saveEdit = function(id) {
+            const e = state.data.find(d => d.id === id);
+            if (!e) { state.editingId = null; renderJournal(); return; }
+            const dv = document.getElementById('edit-date').value;
+            const d = dv ? new Date(dv) : null;
+            if (!d || isNaN(d.getTime())) { alert('La date est vide ou invalide.'); return; }
+            if (d.getTime() - Date.now() > 3600000) { alert('⚠️ La date est dans le futur. Vérifie-la.'); return; }
+            const s = parseNumber(document.getElementById('edit-sacs').value);
+            if (isNaN(s) || s <= 0 || s > 30) { alert('Nombre de sacs invalide (entre 0,5 et 30).'); return; }
+            // Même minute qu'avant : on garde l'heure exacte d'origine
+            let ts = d.getTime();
+            if (Math.floor(ts / 60000) === Math.floor(e.ts / 60000)) ts = e.ts;
+            if (ts === e.ts && s === e.sacs) { state.editingId = null; renderJournal(); return; }
+
+            const old = { ts: e.ts, sacs: e.sacs, ded: e.ded };
+            const before = state.stock;
+            if (e.ded > 0 && s !== e.sacs) {
+                if (s < e.sacs) { const give = Math.min(e.sacs - s, e.ded); state.stock += give; e.ded -= give; }
+                else { const take = Math.min(s - e.sacs, Math.max(0, state.stock)); state.stock -= take; e.ded += take; }
+            }
+            // L'ancienne version de cette saisie ne doit pas revenir comme « remplissage retrouvé »
+            const oldKey = entryKey(old);
+            if (!state.dismissedRecoveries.includes(oldKey)) state.dismissedRecoveries.push(oldKey);
+            if (state.dismissedRecoveries.length > DISMISSED_MAX) state.dismissedRecoveries = state.dismissedRecoveries.slice(-DISMISSED_MAX);
+            e.ts = ts; e.date = new Date(ts); e.sacs = s;
+            state.data.sort((a, b) => a.ts - b.ts);
+            state.editingId = null;
+
+            const stockText = state.stock !== before ? `${fmtSacs(before)} → ${fmtSacs(state.stock)}` : '';
+            save(`Modification : ${sacsText(old.sacs)} du ${fmtWhen(new Date(old.ts))} → ${sacsText(s)} le ${fmtWhen(e.date)}${stockText ? ' · stock ' + stockText : ''}`);
+            updateUI();
+            showToast(`✏️ Modifié : ${sacsText(s)} · ${fmtWhen(e.date)}${stockText ? `<br><span class="font-normal text-slate-300">Stock : ${stockText}</span>` : ''}`, {
+                undo: () => undoEdit(id, old)
+            });
+        };
+        function undoEdit(id, old) {
+            const e = state.data.find(d => d.id === id);
+            if (!e) return;
+            state.stock += (e.ded || 0) - (old.ded || 0);
+            e.ts = old.ts; e.date = new Date(old.ts); e.sacs = old.sacs; e.ded = old.ded;
+            state.data.sort((a, b) => a.ts - b.ts);
+            save(`Modification annulée : retour à ${sacsText(old.sacs)} le ${fmtWhen(e.date)}`);
+            updateUI();
+            showToast('↩️ Modification annulée.');
+        }
 
         // ==========================================================
         // MISE À JOUR DE L'ÉCRAN
@@ -1744,6 +2019,7 @@
 
         function renderDashboard() {
             const textElement = document.getElementById('kpi-autonomie-texte');
+            renderForecastLines(null);
             if (state.data.length === 0) {
                 document.getElementById('last-date-mobile').textContent = "Aucune donnée";
                 document.getElementById('kpi-30d').textContent = "0";
@@ -1766,7 +2042,8 @@
             document.getElementById('kpi-avg').textContent = (vol30 / divisor).toFixed(1);
 
             // --- AUTONOMIE ---
-            const autonomiePrevue = state.stock > 0 ? predictAutonomy(state.stock) : 0;
+            const fd = state.stock > 0 ? forecastDetail(state.stock) : null;
+            const autonomiePrevue = state.stock > 0 ? (fd ? fd.central : null) : 0;
             const dateEpuisement = new Date();
             if (autonomiePrevue) dateEpuisement.setDate(dateEpuisement.getDate() + autonomiePrevue);
             textElement.className = "text-xs font-medium mt-1 text-slate-400";
@@ -1776,7 +2053,7 @@
                 textElement.textContent = `Stock vide ou insuffisant`;
                 textElement.classList.add('text-red-500', 'font-bold');
             } else if (autonomiePrevue <= 14) {
-                textElement.textContent = `Jusqu'au ${dateEpuisement.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+                textElement.textContent = `Jusqu'au ${fmtDay(dateEpuisement)}`;
                 textElement.classList.add('text-amber-500', 'font-bold');
             } else if (autonomiePrevue < 365) {
                 textElement.textContent = `Jusqu'en ${dateEpuisement.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`;
@@ -1787,6 +2064,23 @@
             }
             document.getElementById('kpi-autonomie').textContent =
                 autonomiePrevue === null ? "—" : (autonomiePrevue >= 365 ? "> 365" : autonomiePrevue);
+            renderForecastLines(fd);
+        }
+
+        // Sous l'autonomie : la fourchette selon l'hiver et la date conseillée pour commander
+        function renderForecastLines(fd) {
+            const r = document.getElementById('kpi-range'), b = document.getElementById('kpi-buy');
+            r.classList.add('hidden'); b.classList.add('hidden');
+            if (!fd || fd.central === 0 || fd.lo >= 365) return;
+            if (fd.scenarios.length >= 2 && fd.hi - fd.lo >= 3) {
+                r.innerHTML = `Selon l'hiver\u00a0: entre le <b class="text-white">${fmtDayY(dateIn(fd.lo))}</b> et ${fd.hi >= 365 ? "plus d'un an" : `le <b class="text-white">${fmtDayY(dateIn(fd.hi))}</b>`} <button onclick="setTab('analytics')" class="underline text-slate-400 ml-1">détail</button>`;
+                r.classList.remove('hidden');
+            }
+            const buy = buyAdvice(fd);
+            if (buy) {
+                b.textContent = nb(buy.text);
+                b.className = 'text-[11px] font-bold mt-1 leading-snug ' + (buy.urgent ? 'text-amber-400' : 'text-brand-400');
+            }
         }
 
         function updateAnalytics() {
@@ -1794,6 +2088,10 @@
             if (state.data.length === 0) {
                 gY.innerHTML = '<p class="text-xs text-gray-400 col-span-2">Aucune donnée</p>';
                 renderCosts({}, null, {});
+                renderStockCard();
+                renderBandCard();
+                renderMeteoBox();
+                renderMarkers();
                 return;
             }
 
@@ -1824,7 +2122,7 @@
 
             const compareSelect = document.getElementById('pace-compare-select');
             const currentSelection = compareSelect.value;
-            compareSelect.innerHTML = '<option value="none">Comparer avec...</option>';
+            compareSelect.innerHTML = '<option value="none">Afficher aussi une saison…</option>';
             seasons.forEach(s => {
                 if (s !== curS) compareSelect.insertAdjacentHTML('beforeend', `<option value="${s}">Saison ${seasonLabel(s)}</option>`);
             });
@@ -1879,7 +2177,12 @@
             document.getElementById('ext-avg-delay').textContent = intervals.length ? `tous les ${median(intervals).toFixed(1).replace('.', ',')} j` : '--';
 
             renderCosts(sv, curS, est);
+            renderStockCard();
+            renderBandCard();
+            renderMeteoBox();
+            renderMarkers();
             renderCharts();
+            updateWeather(false);
         }
 
         window.toggleSeason = function(label, index) {
@@ -1898,57 +2201,571 @@
             return a;
         }
 
-        window.updatePaceChart = function() {
-            if (state.data.length === 0 || typeof Chart === 'undefined') return;
-
-            const today = new Date();
-            const curS = seasonOf(today);
-            const cm = today.getMonth();
-            const ci = seasonIndex(cm);
-
-            // Saison habituelle : sacs ajoutés habituellement chaque mois, cumulés depuis septembre
-            const typ = typicalMonthly();
-            let rA = 0;
-            const typCum = SEASON_MONTHS.map(m => { rA += typ[m]; return parseFloat(rA.toFixed(1)); });
-
-            const cur = seasonMonthly(curS);
-            let rC = 0; const curCum = [];
-            for (let i = 0; i <= ci; i++) { rC += cur[i]; curCum.push(rC); }
-
-            // Comparaison équitable : mois écoulés + la part déjà passée du mois en cours
-            const ytdCurrent = curCum[ci] || 0;
-            const dimCur = new Date(today.getFullYear(), cm + 1, 0).getDate();
-            const ytdTypical = Math.round((ci > 0 ? typCum[ci - 1] : 0) + typ[cm] * today.getDate() / dimCur);
-            document.getElementById('pace-ytd-summary').innerHTML = `Depuis septembre : <span class="text-brand-600 font-black text-base">${fmtSacs(ytdCurrent)} sacs</span> <span class="text-[10px] text-slate-500 font-bold uppercase ml-1">(habituellement à cette date : ${ytdTypical})</span>`;
-
-            const datasets = [
-                { label: `Saison en cours (${seasonLabel(curS)})`, data: curCum, borderColor: '#d97706', fill: true, backgroundColor: 'rgba(217,119,6,0.1)', tension: 0.3, borderWidth: 3 },
-                { label: 'Saison habituelle', data: typCum, borderColor: '#94a3b8', borderDash: [5, 5], tension: 0.3, pointRadius: 0, borderWidth: 2 }
-            ];
-
-            const compareSelect = document.getElementById('pace-compare-select');
-            const compSeason = compareSelect ? compareSelect.value : 'none';
-            if (compSeason !== 'none') {
-                const sy = parseInt(compSeason, 10);
-                let rComp = 0;
-                const compCum = seasonMonthly(sy).map(v => (rComp += v));
-                datasets.push({
-                    label: `Saison ${seasonLabel(sy)}`, data: compCum, borderColor: '#3b82f6',
-                    fill: false, tension: 0.3, borderWidth: 2, pointRadius: 2
+        // Lignes verticales (date de commande, repères) dessinées sur un graphique
+        const vLinesPlugin = {
+            id: 'vlines',
+            afterDatasetsDraw: (chart, args, opts) => {
+                const lines = (opts && opts.lines) || [];
+                if (!lines.length) return;
+                const { ctx, chartArea: { top, bottom, left, right }, scales: { x } } = chart;
+                ctx.save();
+                lines.forEach((l, i) => {
+                    const xPos = x.getPixelForValue(l.x);
+                    if (!(xPos >= left - 1 && xPos <= right + 1)) return;
+                    ctx.setLineDash([4, 3]); ctx.strokeStyle = l.color; ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.moveTo(xPos, top); ctx.lineTo(xPos, bottom); ctx.stroke();
+                    if (l.text) {
+                        ctx.setLineDash([]);
+                        ctx.font = 'bold 10px -apple-system, sans-serif';
+                        const w = ctx.measureText(l.text).width;
+                        const tx = Math.min(Math.max(xPos - w / 2, left), right - w);
+                        const ty = top + 4 + (i % 2) * 14;
+                        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                        ctx.fillRect(tx - 2, ty - 1, w + 4, 13);
+                        ctx.fillStyle = l.color; ctx.textBaseline = 'top';
+                        ctx.fillText(l.text, tx, ty);
+                    }
                 });
+                ctx.restore();
             }
+        };
+        const FMT_SHORT = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' }); // "7 déc."
+        const MARKER_COLOR = '#be185d';   // distinct de l'orange et du bleu, même pour les daltoniens
+        function shortLabel(s, n) { return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+        // Espace insécable avant « : ; ! ? » (évite une ligne qui commence par « : » sur iPhone)
+        function nb(t) { return String(t).replace(/ ([:;!?])/g, '\u00a0$1'); }
 
-            const ctxP = document.getElementById('chart-pace-mobile').getContext('2d');
-            if (state.charts.pace) state.charts.pace.destroy();
-            state.charts.pace = new Chart(ctxP, {
+        function legendItem(color, text, kind) {
+            const sw = kind === 'area'
+                ? `<span class="inline-block w-4 h-3 rounded-sm" style="background:${color}"></span>`
+                : `<span class="inline-block w-4" style="border-top:${kind === 'dash' ? '2px dashed' : '3px solid'} ${color}"></span>`;
+            return `<span class="flex items-center gap-1.5">${sw}${text}</span>`;
+        }
+        function destroyChart(name) { if (state.charts[name]) { state.charts[name].destroy(); state.charts[name] = null; } }
+
+        // ==========================================================
+        // STOCK PRÉVU (prévision en fourchette)
+        // ==========================================================
+        function renderStockCard() {
+            const txt = document.getElementById('stock-forecast-text');
+            const legend = document.getElementById('stock-legend');
+            const fd = state.stock > 0 ? forecastDetail(state.stock) : null;
+            if (!fd || fd.central === 0) {
+                txt.textContent = state.stock > 0 ? "Pas encore assez de remplissages notés pour prévoir." : "Stock vide : déclare ta prochaine livraison pour voir la prévision.";
+                legend.innerHTML = '';
+                destroyChart('stock');
+                return;
+            }
+            const until = n => n >= 365 ? "plus d'un an" : `jusqu'au ${fmtDayY(dateIn(n))}`;
+            let html = `Au rythme habituel, tes ${fmtSacs(state.stock)} sacs tiennent ${until(fd.central)}.`;
+            if (fd.scenarios.length >= 2) {
+                const worst = fd.scenarios.reduce((a, b) => (b.days < a.days ? b : a));
+                const best = fd.scenarios.reduce((a, b) => (b.days > a.days ? b : a));
+                html += `<span class="block font-normal text-gray-600 mt-1">Si la suite de l'hiver ressemble à celle de ${seasonLabel(worst.season)} (ta plus gourmande) : ${until(worst.days)}.<br>Si elle ressemble à celle de ${seasonLabel(best.season)} (ta plus sobre) : ${until(best.days)}.</span>`;
+            }
+            const buy = buyAdvice(fd);
+            if (buy) html += `<span class="block mt-1 ${buy.urgent ? 'text-amber-600' : 'text-brand-600'}">${buy.text}</span>`;
+            txt.innerHTML = nb(html);
+
+            if (typeof Chart === 'undefined') return;
+            const N = Math.min(365, Math.max(fd.hi, fd.central) + 10);
+            const at = (path, i) => (i < path.length ? path[i] : 0);
+            const labels = [], lo = [], hi = [], mid = [];
+            for (let i = 0; i <= N; i++) {
+                labels.push(FMT_SHORT.format(dateIn(i)));
+                const vals = fd.scenarios.map(sc => at(sc.path, i));
+                lo.push(vals.length ? Math.min(...vals) : null);
+                hi.push(vals.length ? Math.max(...vals) : null);
+                mid.push(at(fd.path, i));
+            }
+            const lines = [];
+            if (buy && buy.days > 0 && buy.days <= N) lines.push({ x: buy.days, text: '🛒 commander', color: '#d97706' });
+            const hasBand = fd.scenarios.length >= 2;
+            legend.innerHTML = legendItem('#d97706', 'Prévision') + (hasBand ? legendItem('rgba(100,116,139,0.28)', `Selon l'hiver (tes ${fd.scenarios.length} dernières saisons)`, 'area') : '');
+            destroyChart('stock');
+            state.charts.stock = new Chart(document.getElementById('chart-stock').getContext('2d'), {
                 type: 'line',
-                data: { labels: SEASON_LABELS, datasets: datasets },
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'max', data: hasBand ? hi : [], borderWidth: 0, pointRadius: 0, fill: '+1', backgroundColor: 'rgba(100,116,139,0.28)' },
+                        { label: 'min', data: hasBand ? lo : [], borderWidth: 0, pointRadius: 0, fill: false },
+                        { label: 'Prévision', data: mid, borderColor: '#d97706', borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, fill: false, tension: 0 }
+                    ]
+                },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } },
-                    scales: { x: { grid: { display: false } } }
-                }
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        vlines: { lines: lines },
+                        tooltip: {
+                            filter: item => item.datasetIndex !== 1 && !(item.datasetIndex === 0 && !hasBand),
+                            callbacks: {
+                                label: item => item.datasetIndex === 2
+                                    ? `Prévision : ${Math.round(item.raw)} sacs`
+                                    : `Selon l'hiver : ${Math.round(lo[item.dataIndex])} à ${Math.round(hi[item.dataIndex])} sacs`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 6, font: { size: 10 } } },
+                        y: { min: 0, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } }, title: { display: true, text: 'sacs en stock', font: { size: 10 } } }
+                    }
+                },
+                plugins: [vLinesPlugin]
             });
+        }
+
+        // Date conseillée pour commander : 2 semaines avant la date la plus précoce de la fourchette
+        function buyAdvice(fd) {
+            if (!fd || fd.central === 0 || fd.lo >= 365) return null;
+            const days = fd.lo - BUY_MARGIN_DAYS;
+            if (days <= 0) return { days: 0, urgent: true, text: '🛒 Il est temps de commander des pellets.' };
+            return { days: days, urgent: days <= 21, text: `🛒 À commander avant le ${fmtDayY(dateIn(days))} (2 semaines de marge).` };
+        }
+        // Jour et mois, avec l'année si la date est lointaine
+        function fmtDayY(d) {
+            return fmtDay(d, d.getTime() - Date.now() > 250 * DAY);
+        }
+
+        // ==========================================================
+        // TA SAISON PAR RAPPORT AUX AUTRES (fourchette)
+        // ==========================================================
+        function renderBandCard() {
+            const verdict = document.getElementById('band-verdict');
+            const note = document.getElementById('band-note');
+            const legend = document.getElementById('band-legend');
+            const set = (id, v) => { document.getElementById(id).textContent = v; };
+            const today = new Date(); today.setHours(12, 0, 0, 0);
+            const curS = seasonOf(today);
+            const start = new Date(curS, SEASON_START, 1, 12);
+            const ti = Math.min(364, Math.round((today - start) / DAY)); // (29 février : le 31 août est ignoré)
+            const refs = referenceSeasons(curS);
+            const segs = consumptionSegments();
+            const rates = monthlyRates(segs);
+            if (!refs.length || !rates) {
+                verdict.textContent = 'Il faut au moins une saison complète pour comparer.';
+                ['band-cur', 'band-med', 'band-range'].forEach(id => set(id, '--'));
+                note.textContent = ''; legend.innerHTML = '';
+                destroyChart('band');
+                return;
+            }
+            const daily = dailyConsumption();
+            const N = 365;
+            const curves = refs.map(s => seasonCurve(s, N, true, rates, daily));
+            const curC = seasonCurve(curS, ti + 1, true, rates, daily);   // à conditions égales
+            const curR = seasonCurve(curS, ti + 1, false, rates, daily);  // réel
+            const lo = [], hi = [], md = [];
+            for (let i = 0; i < N; i++) {
+                const v = curves.map(c => c[i]);
+                lo.push(Math.min(...v)); hi.push(Math.max(...v)); md.push(median(v));
+            }
+            const c = curC[ti], m = md[ti], l = lo[ti], h = hi[ti];
+            const pct = m > 0 ? Math.round((c / m - 1) * 100) : 0;
+            const pctTxt = `${pct > 0 ? '+' : (pct < 0 ? '−' : '±')}${Math.abs(pct)} %`;
+            let v;
+            if (m < 10) v = { t: '⏳ Trop tôt dans la saison pour comparer', c: 'text-slate-500' };
+            else if (refs.length >= 2 && c > h) v = { t: `🔥 Plus que toutes tes saisons passées à cette date (${pctTxt})`, c: 'text-red-600' };
+            else if (refs.length >= 2 && c < l) v = { t: `🌿 Moins que toutes tes saisons passées à cette date (${pctTxt})`, c: 'text-emerald-600' };
+            else if (Math.abs(pct) < 10) v = { t: `👍 Dans la normale (${pctTxt} par rapport à d'habitude)`, c: 'text-slate-800' };
+            else if (pct > 0) v = { t: `↗️ Un peu plus que d'habitude (${pctTxt})`, c: 'text-amber-600' };
+            else v = { t: `↘️ Un peu moins que d'habitude (${pctTxt})`, c: 'text-emerald-600' };
+            verdict.textContent = nb(v.t);
+            verdict.className = 'text-base font-black mb-3 ' + v.c;
+
+            set('band-cur', fmtSacs(Math.round(curR[ti] * 10) / 10));
+            set('band-med', String(Math.round(m)));
+            set('band-range', refs.length >= 2 ? `${Math.round(l)} à ${Math.round(h)}` : '--');
+
+            const ends = curves.map(cv => cv[N - 1]);
+            const curExcl = Math.abs(curC[ti] - curR[ti]) >= 1;
+            const refExcl = state.periods.some(p => refs.some(s => p.start < new Date(s + 1, SEASON_START, 1).getTime() && p.end > new Date(s, SEASON_START, 1).getTime()));
+            let n = `Sacs ajoutés du 1er septembre au ${fmtDay(today)}, comparés à tes ${refs.length > 1 ? refs.length + ' dernières saisons' : 'dernière saison'} à la même date.`;
+            if (refs.length >= 2) n += ` Sur une saison entière : de ${Math.round(Math.min(...ends))} à ${Math.round(Math.max(...ends))} sacs, ${Math.round(median(ends))} d'habitude.`;
+            if (curExcl) n += ` Cette saison, ≈ ${Math.round(c)} sacs si tu avais été là tout le temps (c'est ce chiffre qui est comparé).`;
+            if (refExcl || curExcl) n += ` Les absences et oublis notés sont remplacés par ta consommation habituelle, pour comparer à conditions égales.`;
+            note.textContent = nb(n);
+
+            const sel = document.getElementById('pace-compare-select');
+            const comp = sel && sel.value !== 'none' ? parseInt(sel.value, 10) : null;
+            legend.innerHTML = legendItem('#d97706', `Cette saison (${seasonLabel(curS)})`)
+                + legendItem('#64748b', "D'habitude", 'dash')
+                + (refs.length >= 2 ? legendItem('rgba(100,116,139,0.22)', 'Fourchette', 'area') : '')
+                + (comp !== null ? legendItem('#2563eb', seasonLabel(comp)) : '');
+
+            if (typeof Chart === 'undefined') return;
+            const labels = [];
+            for (let i = 0; i < N; i++) labels.push(FMT_SHORT.format(new Date(curS, SEASON_START, 1 + i)));
+            const datasets = [
+                { label: 'max', data: refs.length >= 2 ? hi : [], borderWidth: 0, pointRadius: 0, fill: '+1', backgroundColor: 'rgba(100,116,139,0.22)' },
+                { label: 'min', data: refs.length >= 2 ? lo : [], borderWidth: 0, pointRadius: 0, fill: false },
+                { label: "D'habitude", data: md, borderColor: '#64748b', borderDash: [5, 4], borderWidth: 2, pointRadius: 0, fill: false },
+                { label: `Cette saison`, data: curC, borderColor: '#d97706', borderWidth: 2.5, pointRadius: 0, pointHoverRadius: 4, fill: false }
+            ];
+            if (comp !== null) datasets.push({ label: seasonLabel(comp), data: seasonCurve(comp, N, true, rates, daily), borderColor: '#2563eb', borderWidth: 2, pointRadius: 0, fill: false });
+            const lines = state.markers
+                .filter(mk => seasonOf(new Date(mk.ts)) === curS)
+                .map(mk => ({ x: Math.round((new Date(mk.ts).setHours(12, 0, 0, 0) - start) / DAY), text: '📍 ' + shortLabel(mk.label, 16), color: MARKER_COLOR }));
+            destroyChart('band');
+            state.charts.band = new Chart(document.getElementById('chart-band').getContext('2d'), {
+                type: 'line',
+                data: { labels: labels, datasets: datasets },
+                options: {
+                    responsive: true, maintainAspectRatio: false, animation: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        vlines: { lines: lines },
+                        tooltip: {
+                            filter: item => item.datasetIndex >= 2 || (item.datasetIndex === 0 && refs.length >= 2),
+                            callbacks: {
+                                label: item => item.datasetIndex === 0
+                                    ? `Fourchette : ${Math.round(lo[item.dataIndex])} à ${Math.round(hi[item.dataIndex])} sacs`
+                                    : `${item.dataset.label} : ${Math.round(item.raw)} sacs`
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                autoSkip: false, maxRotation: 0, font: { size: 10 },
+                                callback: (val, i) => new Date(curS, SEASON_START, 1 + i).getDate() === 1 ? MONTHS[new Date(curS, SEASON_START, 1 + i).getMonth()] : null
+                            }
+                        },
+                        y: { min: 0, grid: { color: '#f1f5f9' }, ticks: { font: { size: 10 } }, title: { display: true, text: 'sacs ajoutés depuis septembre', font: { size: 10 } } }
+                    }
+                },
+                plugins: [vLinesPlugin]
+            });
+        }
+
+        // ==========================================================
+        // MÉTÉO (Open-Meteo : gratuit, sans compte)
+        // Températures moyennes du jour gardées sur l'iPhone (pelletsapp_meteo).
+        // Seule la position de la commune choisie est envoyée au service météo.
+        // ==========================================================
+        let meteo = null;            // { lat, lon, fetchedAt, archEnd, start: 'AAAA-MM-JJ', v: [moyennes du jour] }
+        let meteoBusy = false, meteoError = null, meteoEditing = false;
+
+        function loadMeteoCache() {
+            try {
+                const m = JSON.parse(localStorage.getItem(WEATHER_KEY));
+                if (m && Array.isArray(m.v) && typeof m.start === 'string') meteo = m;
+            } catch (e) {}
+        }
+        function saveMeteoCache() { try { localStorage.setItem(WEATHER_KEY, JSON.stringify(meteo)); } catch (e) {} }
+        function meteoMatchesPlace() {
+            const p = state.meteoPlace;
+            return !!(p && meteo && meteo.lat === p.lat && meteo.lon === p.lon);
+        }
+        function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12); }
+        // Température moyenne d'un jour (°C), ou null si inconnue
+        function tempOn(date) {
+            if (!meteoMatchesPlace()) return null;
+            const i = Math.round((new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12) - parseKey(meteo.start).setHours(12)) / DAY);
+            const t = meteo.v[i];
+            return (typeof t === 'number') ? t : null;
+        }
+        async function fetchJson(url) {
+            const res = await withTimeout(fetch(url), 20000);
+            let body = null;
+            try { body = await res.json(); } catch (e) {}
+            if (!res.ok) throw new Error((body && body.reason) ? body.reason : 'erreur ' + res.status);
+            return body;
+        }
+        function dailyMeans(json) {
+            const out = {};
+            const d = json && json.daily;
+            if (!d || !Array.isArray(d.time)) return out;
+            d.time.forEach((k, i) => {
+                const mx = d.temperature_2m_max ? d.temperature_2m_max[i] : null;
+                const mn = d.temperature_2m_min ? d.temperature_2m_min[i] : null;
+                if (typeof mx === 'number' && typeof mn === 'number') out[k] = Math.round((mx + mn) * 5) / 10;
+            });
+            return out;
+        }
+
+        async function updateWeather(force) {
+            const pl = state.meteoPlace;
+            if (!pl || !state.data.length || meteoBusy) return;
+            const need = dayKey(addDays(state.data[0].date, -7));
+            const same = meteoMatchesPlace();
+            const covers = same && meteo.start <= need;
+            if (!force && covers && Date.now() - meteo.fetchedAt < WEATHER_MAX_AGE_H * 3600000) return;
+            meteoBusy = true; meteoError = null;
+            renderMeteoBox();
+            try {
+                const today = new Date(); today.setHours(12, 0, 0, 0);
+                // Archives (données consolidées, avec quelques jours de retard) + derniers jours (prévisions récentes)
+                const archEnd = dayKey(addDays(today, -8));
+                let archStart = need;
+                if (covers && meteo.archEnd) {
+                    const resume = dayKey(addDays(parseKey(meteo.archEnd), -10));
+                    if (resume > archStart) archStart = resume;
+                }
+                const base = `latitude=${pl.lat}&longitude=${pl.lon}&daily=temperature_2m_max,temperature_2m_min&timezone=auto`;
+                const arch = archStart <= archEnd
+                    ? dailyMeans(await fetchJson(`https://archive-api.open-meteo.com/v1/archive?${base}&start_date=${archStart}&end_date=${archEnd}`))
+                    : {};
+                let recent = {};
+                try { recent = dailyMeans(await fetchJson(`https://api.open-meteo.com/v1/forecast?${base}&past_days=14&forecast_days=1`)); } catch (e) {}
+
+                const map = {};
+                if (covers) meteo.v.forEach((t, i) => { if (typeof t === 'number') map[dayKey(addDays(parseKey(meteo.start), i))] = t; });
+                Object.assign(map, recent, arch);   // les archives priment
+                delete map[dayKey(today)];          // aujourd'hui n'est pas fini
+                const keys = Object.keys(map).sort();
+                if (!keys.length) throw new Error('aucune donnée reçue');
+                const start = keys[0] < need ? keys[0] : need;
+                const s0 = parseKey(start), last = parseKey(keys[keys.length - 1]);
+                const v = [];
+                for (let d = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate(), 12); d <= addDays(last, 0); d = addDays(d, 1)) {
+                    const k = dayKey(d);
+                    v.push(k in map ? map[k] : null);
+                }
+                meteo = { lat: pl.lat, lon: pl.lon, fetchedAt: Date.now(), archEnd: archEnd, start: start, v: v };
+                saveMeteoCache();
+            } catch (e) {
+                meteoError = errText(e);
+            }
+            meteoBusy = false;
+            renderMeteoBox();
+            renderMarkers();
+        }
+
+        function renderMeteoBox() {
+            const box = document.getElementById('meteo-box');
+            if (!box) return;
+            const pl = state.meteoPlace;
+            if (!pl || meteoEditing) {
+                if (!document.getElementById('meteo-q')) {
+                    box.innerHTML = `
+                        <div class="p-3 bg-sky-50 rounded-xl">
+                            <p class="text-xs font-bold text-slate-700 mb-2">${pl ? 'Changer de commune' : 'Choisis ta commune (pour la météo)'}</p>
+                            <div class="flex gap-2">
+                                <input id="meteo-q" type="search" placeholder="Nom de ta commune" autocomplete="off" class="flex-1 min-w-0 bg-white p-3 rounded-xl font-bold text-base border border-gray-200" onkeydown="if(event.key==='Enter'){event.preventDefault();searchPlace();}">
+                                <button onclick="searchPlace()" class="bg-brand-500 text-white px-4 rounded-xl font-black text-sm btn-press">Chercher</button>
+                            </div>
+                            <div id="meteo-results" class="mt-2"></div>
+                            <p class="text-[10px] text-gray-500 mt-2">Elle reste sur ton iPhone : seule la position de la commune est envoyée au service météo.</p>
+                            ${pl ? '<button onclick="cancelPlaceEdit()" class="text-xs font-bold text-slate-500 underline mt-2">Annuler</button>' : ''}
+                        </div>`;
+                }
+                return;
+            }
+            let st;
+            if (meteoBusy) st = '<span class="text-sky-600">chargement de la météo…</span>';
+            else if (meteoError && !meteoMatchesPlace()) st = `<span class="text-red-600">météo pas encore chargée (${escapeHtml(meteoError)}). Il faut du réseau une fois.</span>`;
+            else if (meteoError) st = `<span class="text-amber-600">pas de mise à jour (${escapeHtml(meteoError)}) : la météo déjà chargée est utilisée.</span>`;
+            else if (meteoMatchesPlace()) st = `à jour le ${fmtWhen(new Date(meteo.fetchedAt))}`;
+            else st = 'pas encore chargée';
+            box.innerHTML = `<p class="text-xs text-slate-600 bg-sky-50 rounded-xl p-3">🌡️ Météo de <b>${escapeHtml(pl.name)}</b>${pl.admin ? ` (${escapeHtml(pl.admin)})` : ''} · ${st} · <button onclick="editPlace()" class="font-bold underline">changer</button></p>`;
+        }
+
+        window.searchPlace = async function() {
+            const input = document.getElementById('meteo-q');
+            const out = document.getElementById('meteo-results');
+            const q = input ? input.value.trim() : '';
+            if (q.length < 2) { out.innerHTML = '<p class="text-xs text-red-600">Tape au moins 2 lettres.</p>'; return; }
+            out.innerHTML = '<p class="text-xs text-gray-500">Recherche…</p>';
+            const url = cc => `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=fr&format=json${cc ? '&countryCode=FR' : ''}`;
+            try {
+                let r = await fetchJson(url(true));
+                let list = (r && r.results) || [];
+                if (!list.length) { r = await fetchJson(url(false)); list = (r && r.results) || []; }
+                if (!list.length) { out.innerHTML = '<p class="text-xs text-red-600">Aucune commune trouvée. Vérifie l\'orthographe.</p>'; return; }
+                window._places = list.map(x => ({
+                    name: String(x.name || ''),
+                    admin: [x.admin2, x.admin1].filter(Boolean).join(', ') + (x.country_code && x.country_code !== 'FR' && x.country ? ' · ' + x.country : ''),
+                    cp: Array.isArray(x.postcodes) && x.postcodes.length ? x.postcodes[0] : '',
+                    lat: Math.round(x.latitude * 100) / 100, lon: Math.round(x.longitude * 100) / 100
+                })).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+                out.innerHTML = window._places.map((p, i) => `
+                    <button onclick="choosePlace(${i})" class="w-full text-left bg-white border border-gray-200 rounded-xl p-3 mb-1 btn-press">
+                        <span class="text-sm font-black text-slate-800">${escapeHtml(p.name)}</span>
+                        <span class="text-[11px] text-gray-500 block">${escapeHtml([p.cp, p.admin].filter(Boolean).join(' · '))}</span>
+                    </button>`).join('');
+            } catch (e) {
+                out.innerHTML = `<p class="text-xs text-red-600">Recherche impossible (${escapeHtml(errText(e))}). Vérifie le réseau et réessaie.</p>`;
+            }
+        };
+        window.choosePlace = function(i) {
+            const p = (window._places || [])[i];
+            if (!p) return;
+            state.meteoPlace = { name: p.name, admin: p.admin, lat: p.lat, lon: p.lon };
+            meteoEditing = false; meteoError = null;
+            save(`Commune pour la météo : ${p.name}`);
+            renderMeteoBox();
+            renderMarkers();
+            updateWeather(true);
+        };
+        window.editPlace = function() { meteoEditing = true; renderMeteoBox(); };
+        window.cancelPlaceEdit = function() { meteoEditing = false; renderMeteoBox(); };
+
+        // ==========================================================
+        // REPÈRES AVANT / APRÈS (à froid égal)
+        // Avant le repère : on apprend, semaine par semaine, combien de sacs il te faut selon le froid.
+        // Après : on compare ce que tu as vraiment utilisé avec ce qu'il aurait fallu avec le même froid.
+        // ==========================================================
+        const WEEK_HEAT_MIN = 20;        // semaine de chauffe : au moins 20 "degrés-jours" (≈ moins de 15 °C en moyenne)
+        const BEFORE_DAYS = 730;         // apprentissage sur les 2 ans avant le repère
+        const BEFORE_WEEKS_MIN = 8;
+        const AFTER_WEEKS_MIN = 2;
+
+        // Une semaine (7 jours à partir de d0) : sacs utilisés C et froid H (somme de 18 °C − température moyenne)
+        function weekStats(d0, daily) {
+            let C = 0, H = 0;
+            for (let i = 0; i < 7; i++) {
+                const d = addDays(d0, i);
+                const e = daily[dayKey(d)];
+                if (!e || e.o < 0.95 || e.excl) return null;
+                const t = tempOn(d);
+                if (t === null) return null;
+                C += e.c; H += Math.max(0, HEAT_BASE - t);
+            }
+            return { start: d0.getTime(), C: C, H: H };
+        }
+        function linreg(xs, ys) {
+            const n = xs.length;
+            if (n < 3) return null;
+            const mx = xs.reduce((a, b) => a + b, 0) / n, my = ys.reduce((a, b) => a + b, 0) / n;
+            let sxx = 0, sxy = 0, syy = 0;
+            for (let i = 0; i < n; i++) { sxx += (xs[i] - mx) ** 2; sxy += (xs[i] - mx) * (ys[i] - my); syy += (ys[i] - my) ** 2; }
+            if (sxx <= 0 || syy <= 0) return null;
+            const b = sxy / sxx, a = my - b * mx;
+            let rss = 0;
+            for (let i = 0; i < n; i++) rss += (ys[i] - a - b * xs[i]) ** 2;
+            return { a: a, b: b, sigma: Math.sqrt(rss / (n - 2)), r2: (sxy * sxy) / (sxx * syy) };
+        }
+        function startOfDay(ts) { const d = new Date(ts); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12); }
+
+        function compareMarker(mk, daily) {
+            if (!state.meteoPlace) return { kind: 'noplace' };
+            if (!meteoMatchesPlace()) return { kind: meteoBusy ? 'loading' : 'nometeo' };
+            const sorted = [...state.markers].sort((a, b) => a.ts - b.ts);
+            const idx = sorted.findIndex(x => x.id === mk.id);
+            const prev = idx > 0 ? sorted[idx - 1] : null, next = idx < sorted.length - 1 ? sorted[idx + 1] : null;
+            const m0 = startOfDay(mk.ts);
+            // Avant : semaines remontant jusqu'à 2 ans (ou jusqu'au repère précédent s'il en reste assez)
+            let before = [];
+            for (let k = 1; k <= Math.floor(BEFORE_DAYS / 7); k++) {
+                const w = weekStats(addDays(m0, -7 * k), daily);
+                if (w && w.H >= WEEK_HEAT_MIN) before.push(w);
+            }
+            if (prev) {
+                const p0 = startOfDay(prev.ts).getTime();
+                const since = before.filter(w => w.start >= p0);
+                if (since.length >= BEFORE_WEEKS_MIN) before = since;
+            }
+            if (before.length < BEFORE_WEEKS_MIN) return { kind: 'fewbefore', nb: before.length };
+            const fit = linreg(before.map(w => w.H), before.map(w => w.C));
+            if (!fit || fit.b <= 0 || fit.r2 < 0.3) return { kind: 'nolink' };
+            // Après : semaines complètes depuis le repère (jusqu'au repère suivant)
+            const endT = next ? startOfDay(next.ts).getTime() : Infinity;
+            const after = [];
+            for (let k = 0; k < 600; k++) {
+                const d0 = addDays(m0, 7 * k);
+                if (d0.getTime() > Date.now() || addDays(d0, 7).getTime() > endT) break;
+                const w = weekStats(d0, daily);
+                if (w && w.H >= WEEK_HEAT_MIN) after.push(w);
+            }
+            const n = after.length;
+            if (n < AFTER_WEEKS_MIN) return { kind: 'early', n: n };
+            const A = after.reduce((s, w) => s + w.C, 0);
+            const E = after.reduce((s, w) => s + Math.max(0, fit.a + fit.b * w.H), 0);
+            if (E <= 0) return { kind: 'nolink' };
+            const diff = A / E - 1;
+            const margin = Math.max(0.05, 2 * fit.sigma * Math.sqrt(n) / E);
+            return { kind: 'ok', n: n, nb: before.length, A: A, E: E, diff: diff, margin: margin, toNext: !!next };
+        }
+
+        function markerResultHtml(r, seasonTotal) {
+            const p = (cls, t) => `<p class="text-xs ${cls} mt-1">${t}</p>`;
+            switch (r.kind) {
+                case 'noplace': return p('text-gray-500', 'Choisis ta commune ci-dessus pour lancer la comparaison.');
+                case 'loading': return p('text-sky-600', 'Chargement de la météo…');
+                case 'nometeo': return p('text-gray-500', 'Météo pas encore chargée : il faut du réseau une fois.');
+                case 'fewbefore': return p('text-gray-500', `Pas assez de semaines de chauffe notées avant ce repère pour comparer (${r.nb} sur les ${BEFORE_WEEKS_MIN} nécessaires).`);
+                case 'nolink': return p('text-gray-500', 'Avant ce repère, ta consommation ne suit pas assez le froid pour comparer de façon fiable.');
+                case 'early': return p('text-slate-700 font-bold', `⏳ Trop tôt pour conclure : ${r.n === 0 ? "pas encore de semaine de chauffe complète" : '1 semaine de chauffe'} depuis ce repère. Il en faut au moins ${AFTER_WEEKS_MIN} ; reviens dans quelques semaines.`);
+            }
+            const pct = Math.round(Math.abs(r.diff) * 100);
+            const detail = `Depuis ce repère : ${Math.round(r.A)} sacs, pour ${Math.round(r.E)} attendus avec le froid qu'il a fait.`;
+            const basis = `Sur ${r.n} semaines de chauffe${r.toNext ? ' (jusqu\'au repère suivant)' : ''}${r.n < 5 ? ' · peu de recul, à confirmer' : ''}.`;
+            let head, cls, extra = '';
+            if (Math.abs(r.diff) <= r.margin) {
+                head = '≈ Pas de différence nette pour l\'instant'; cls = 'text-slate-800';
+                extra = ` L'écart (${r.diff < 0 ? '−' : '+'}${pct} %) reste dans la marge d'erreur (± ${Math.round(r.margin * 100)} %).`;
+            } else if (r.diff < 0) {
+                head = `✅ Environ ${pct} % de moins qu'avant, à froid égal`; cls = 'text-emerald-700';
+                if (seasonTotal) extra = ` Sur une saison entière, ça ferait environ ${Math.round(seasonTotal * Math.abs(r.diff))} sacs de moins.`;
+            } else {
+                head = `⚠️ Environ ${pct} % de plus qu'avant, à froid égal`; cls = 'text-red-600';
+                if (seasonTotal) extra = ` Sur une saison entière, ça ferait environ ${Math.round(seasonTotal * r.diff)} sacs de plus.`;
+            }
+            return `<p class="text-sm font-black ${cls} mt-1">${head}</p>` + p('text-slate-600', detail + extra) + p('text-gray-400', basis);
+        }
+
+        // Saison entière habituelle (médiane des dernières saisons, à conditions égales)
+        function typicalSeasonTotal(rates, daily) {
+            const refs = referenceSeasons(seasonOf(new Date()));
+            if (!refs.length || !rates) return null;
+            return median(refs.map(s => seasonCurve(s, 365, true, rates, daily)[364]));
+        }
+
+        function renderMarkers() {
+            const box = document.getElementById('markers-list');
+            if (!box) return;
+            if (!state.markers.length) {
+                box.innerHTML = '<p class="text-xs text-gray-400">Aucun repère pour l\'instant.</p>';
+                return;
+            }
+            const daily = dailyConsumption();
+            const rates = monthlyRates(consumptionSegments());
+            const total = typicalSeasonTotal(rates, daily);
+            box.innerHTML = [...state.markers].sort((a, b) => b.ts - a.ts).map(mk => `
+                <div class="p-3 bg-ios-bg rounded-xl mb-2 border border-gray-100">
+                    <div class="flex justify-between items-start gap-2">
+                        <p class="text-xs font-black" style="color:${MARKER_COLOR}">📍 ${fmtDate(mk.ts)} · ${escapeHtml(mk.label)}</p>
+                        <button onclick="deleteMarker(${mk.id})" class="text-red-400 font-bold text-xl leading-none px-1" title="Supprimer ce repère">×</button>
+                    </div>
+                    ${nb(markerResultHtml(compareMarker(mk, daily), total))}
+                </div>`).join('');
+        }
+
+        window.toggleMarkerForm = function() {
+            const f = document.getElementById('marker-form');
+            const show = f.classList.contains('hidden');
+            f.classList.toggle('hidden', !show);
+            f.classList.toggle('flex', show);
+            if (show && !document.getElementById('mk-date').value) document.getElementById('mk-date').value = dayKey(new Date());
+        };
+        window.addMarker = function() {
+            const v = document.getElementById('mk-date').value;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { alert('Choisis la date du changement.'); return; }
+            const d = parseKey(v);
+            if (d.getTime() > Date.now()) { alert('La date est dans le futur.'); return; }
+            const label = document.getElementById('mk-label').value;
+            const mk = makeMarker(d.getTime(), label);
+            if (state.markers.some(x => dayKey(new Date(x.ts)) === v && x.label === mk.label)) { alert('Ce repère existe déjà.'); return; }
+            state.markers.push(mk);
+            state.markers.sort((a, b) => a.ts - b.ts);
+            save(`Repère ajouté : ${fmtDate(mk.ts)} · ${mk.label}`);
+            document.getElementById('mk-label').value = '';
+            document.getElementById('mk-date').value = '';
+            toggleMarkerForm();
+            updateUI();
+            showToast(`📍 Repère ajouté : ${escapeHtml(mk.label)} (${fmtDate(mk.ts)})`);
+        };
+        window.deleteMarker = function(id) {
+            const mk = state.markers.find(x => x.id === id);
+            if (!mk) return;
+            if (!confirm(`Supprimer le repère « ${mk.label} » du ${fmtDate(mk.ts)} ?`)) return;
+            state.markers = state.markers.filter(x => x.id !== id);
+            save(`Repère supprimé : ${fmtDate(mk.ts)} · ${mk.label}`);
+            updateUI();
         };
 
         function renderCharts() {
@@ -1971,14 +2788,20 @@
                 if (mm.has(k)) mm.get(k).total += d.sacs;
             });
             const hData = Array.from(mm.values());
+            const monthKeys = Array.from(mm.keys());
+            const hLines = state.markers.map(mk => {
+                const d = new Date(mk.ts);
+                const i = monthKeys.indexOf(`${d.getFullYear()}-${String(d.getMonth()).padStart(2, '0')}`);
+                return i === -1 ? null : { x: i, text: '📍 ' + shortLabel(mk.label, 14), color: MARKER_COLOR };
+            }).filter(Boolean);
 
             const ctxH = document.getElementById('chart-hist-mobile').getContext('2d');
             if (state.charts.history) state.charts.history.destroy();
             state.charts.history = new Chart(ctxH, {
                 type: 'line',
                 data: { labels: hData.map(d => d.label), datasets: [{ data: hData.map(d => d.total), borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.05)', fill: true, tension: 0.3, pointRadius: 2 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, layout: { padding: { top: 20, left: 10, right: 10 } } },
-                plugins: [seasonLinesPlugin]
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, vlines: { lines: hLines } }, layout: { padding: { top: 20, left: 10, right: 10 } } },
+                plugins: [seasonLinesPlugin, vLinesPlugin]
             });
 
             // Comparaison des saisons (septembre → août)
@@ -2010,7 +2833,6 @@
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } } } }
             });
 
-            window.updatePaceChart();
         }
 
         function setTab(t) {
@@ -2137,10 +2959,11 @@
 
         function parseCsv(text) {
             const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
-            const res = { entries: [], deliveries: [], periods: [], dismissed: [], stock: null, ldDate: null, ldQty: null, hasPeriodCols: false };
+            const res = { entries: [], deliveries: [], periods: [], dismissed: [], markers: [], stock: null, ldDate: null, ldQty: null, hasPeriodCols: false, hasMarkerCols: false };
             let dIdx = -1, qIdx = -1, sIdx = -1, ldIdx = -1, lqIdx = -1;
             let vdIdx = -1, vqIdx = -1, vpIdx = -1, vhIdx = -1; // historique des livraisons (v28+)
             let pbIdx = -1, pfIdx = -1, ptIdx = -1, tnIdx = -1; // absences / trous (v29+)
+            let rdIdx = -1, rtIdx = -1;                         // repères avant / après (v31+)
 
             // Séparateur du fichier : ";" (Excel français), tabulation ou ","
             // (évite de couper un "1,5" en deux dans un fichier séparé par des ";")
@@ -2167,11 +2990,14 @@
                     pfIdx = low.indexOf('periode_fin');
                     ptIdx = low.indexOf('periode_type');
                     tnIdx = low.indexOf('trou_normal');
+                    rdIdx = low.indexOf('repere_date');
+                    rtIdx = low.indexOf('repere_texte');
                     break;
                 }
             }
             if (dIdx === -1) { dIdx = 0; qIdx = 1; }
             res.hasPeriodCols = pbIdx !== -1;
+            res.hasMarkerCols = rdIdx !== -1;
 
             lines.forEach(l => {
                 const cols = splitLine(l);
@@ -2199,6 +3025,10 @@
                 if (tnIdx !== -1 && cols.length > tnIdx) {
                     const tn = parseDateRobust(cols[tnIdx]);
                     if (tn && !isNaN(tn.getTime())) res.dismissed.push(tn.getTime());
+                }
+                if (rdIdx !== -1 && cols.length > rdIdx && cols[rdIdx].trim() !== '') {
+                    const md = parseDateRobust(cols[rdIdx]);
+                    if (md && !isNaN(md.getTime())) res.markers.push(makeMarker(md.getTime(), rtIdx !== -1 && cols.length > rtIdx ? cols[rtIdx] : ''));
                 }
                 if (res.stock === null && sIdx !== -1 && cols.length > sIdx && cols[sIdx].trim() !== '') {
                     const v = parseNumber(cols[sIdx]);
@@ -2270,14 +3100,21 @@
                 if (!state.periods.some(q => q.start < p.end && q.end > p.start)) { state.periods.push(p); addedPer++; }
             });
             f.dismissed.forEach(t => { if (!state.dismissedGaps.includes(t)) state.dismissedGaps.push(t); });
+            // Repères : ajoute ceux qui manquent (même jour et même texte = déjà là)
+            let addedMk = 0;
+            f.markers.forEach(m => {
+                if (!state.markers.some(x => dayKey(new Date(x.ts)) === dayKey(new Date(m.ts)) && x.label === m.label)) { state.markers.push(m); addedMk++; }
+            });
+            state.markers.sort((a, b) => a.ts - b.ts);
 
             const parts = [`${missing.length} remplissage(s)`];
             if (addedDel) parts.push(`${addedDel} livraison(s)`);
             if (pricedDel) parts.push(`${pricedDel} prix`);
             if (addedPer) parts.push(`${addedPer} absence(s)`);
+            if (addedMk) parts.push(`${addedMk} repère(s)`);
             save(`Import (ajout de ce qui manque) depuis « ${fileName} » : ${parts.join(', ')} · stock inchangé`);
             updateUI();
-            const nothing = !missing.length && !addedDel && !pricedDel && !addedPer;
+            const nothing = !missing.length && !addedDel && !pricedDel && !addedPer && !addedMk;
             showToast(nothing ? "Rien à ajouter : tout était déjà dans l'app." : `✅ Ajouté depuis le fichier : ${parts.join(', ')}.<br><span class="font-normal text-slate-300">Rien n'a été effacé, stock inchangé.</span>`);
         }
 
@@ -2288,6 +3125,7 @@
             if (f.deliveries.length) state.deliveries = f.deliveries;
             else addLastDeliveryFromOldFile(f);
             if (f.hasPeriodCols) { state.periods = f.periods; state.dismissedGaps = f.dismissed; }
+            if (f.hasMarkerCols) state.markers = f.markers.sort((a, b) => a.ts - b.ts);
             save(`Import (remplacement) depuis « ${fileName} » : ${state.data.length} remplissages, stock ${fmtSacs(state.stock)}`);
             updateUI();
             showToast(`✅ Données remplacées par le fichier : ${state.data.length} remplissages.`);
@@ -2298,10 +3136,13 @@
         // Sur iPhone, ouvre le menu Partager : "Enregistrer dans Fichiers" (iCloud Drive), Mail, etc.
         // ==========================================================
         function markExported(fileName) {
+            const last = state.data[state.data.length - 1];
             state.lastExport = Date.now();
-            save(`Sauvegarde exportée (${fileName})`);
+            state.lastExportInfo = { at: state.lastExport, count: state.data.length, lastTs: last ? last.ts : null };
+            save(`Sauvegarde exportée (${fileName}) : ${state.data.length} remplissages`);
             updateBackupBanner();
             refreshDataTab();
+            showToast(`💾 Sauvegarde faite : ${state.data.length} remplissages${last ? `<br><span class="font-normal text-slate-300">Le dernier : ${fmtWhen(last.date)} · ${sacsText(last.sacs)}</span>` : ''}`);
         }
 
         function downloadBlob(blob, fileName) {
@@ -2319,12 +3160,13 @@
         async function exportCSV() {
             if (state.data.length === 0) { alert("Aucune donnée à exporter."); return; }
 
-            let csv = "Date;Quantité;Stock;Date_Livraison;Quantite_Livraison;Livraison_Date;Livraison_Sacs;Livraison_Prix;Livraison_Historique;Periode_Debut;Periode_Fin;Periode_Type;Trou_Normal\n";
+            let csv = "Date;Quantité;Stock;Date_Livraison;Quantite_Livraison;Livraison_Date;Livraison_Sacs;Livraison_Prix;Livraison_Historique;Periode_Debut;Periode_Fin;Periode_Type;Trou_Normal;Repere_Date;Repere_Texte\n";
             const ld = lastDelivery();
             const dels = [...state.deliveries].sort((a, b) => a.ts - b.ts);
             const pers = [...state.periods].sort((a, b) => a.start - b.start);
             const dism = [...state.dismissedGaps].sort((a, b) => a - b);
-            const rows = Math.max(state.data.length, dels.length, pers.length, dism.length);
+            const marks = [...state.markers].sort((a, b) => a.ts - b.ts);
+            const rows = Math.max(state.data.length, dels.length, pers.length, dism.length, marks.length);
 
             for (let i = 0; i < rows; i++) {
                 const d = state.data[i];
@@ -2339,12 +3181,16 @@
                 const p = pers[i];
                 const pCols = p ? `${fmtCsvDate(p.start)};${fmtCsvDate(p.end)};${p.kind}` : ';;';
                 const nCol = dism[i] !== undefined ? fmtCsvDate(dism[i]) : '';
-                csv += `${d ? fmtCsvDate(d.ts) : ''};${d ? d.sacs : ''};${stockStr};${ldDateStr};${ldQtyStr};${vCols};${pCols};${nCol}\n`;
+                // Repères avant / après
+                const mk = marks[i];
+                const mCols = mk ? `${fmtCsvDate(mk.ts)};${mk.label}` : ';';
+                csv += `${d ? fmtCsvDate(d.ts) : ''};${d ? d.sacs : ''};${stockStr};${ldDateStr};${ldQtyStr};${vCols};${pCols};${nCol};${mCols}\n`;
             }
 
-            // Nom daté : chaque sauvegarde garde la sienne au lieu d'écraser la précédente.
+            // Nom daté à la minute : chaque sauvegarde garde la sienne (même plusieurs le même jour).
             const t = new Date();
-            const fileName = `PelletsApp_${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.csv`;
+            const p2 = n => String(n).padStart(2, '0');
+            const fileName = `PelletsApp_${t.getFullYear()}-${p2(t.getMonth() + 1)}-${p2(t.getDate())}_${p2(t.getHours())}h${p2(t.getMinutes())}.csv`;
             // \uFEFF : pour qu'Excel affiche correctement les accents
             const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
 
@@ -2393,6 +3239,7 @@
 
         function init() {
             document.querySelectorAll('.app-version').forEach(el => { el.textContent = 'v' + APP_VERSION; });
+            loadMeteoCache();
             refreshDate();
             renderDateStatus();
             pickSacs(null);

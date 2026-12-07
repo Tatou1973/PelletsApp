@@ -3,9 +3,12 @@
 // - La page : réseau d'abord (pour recevoir les mises à jour tout de suite), copie si pas de réseau,
 //   si le réseau est trop lent, ou si le serveur répond par une erreur.
 // - Les outils : copie d'abord (ils ne changent pas), réseau la première fois.
+// - Tout le reste (la météo notamment) passe directement par le réseau, sans copie.
 // Tes données ne passent pas par ici : elles restent dans la mémoire de l'app.
 
-const CACHE = 'pelletsapp-v30';
+const CACHE = 'pelletsapp-v31';
+// Seuls ces outils sont gardés en copie (ils ne changent jamais à adresse égale)
+const TOOL_HOSTS = ['cdn.tailwindcss.com', 'cdn.jsdelivr.net', 'cdn-icons-png.flaticon.com'];
 const PAGE_TIMEOUT_MS = 4000; // réseau trop lent : on prend la copie
 
 self.addEventListener('install', event => {
@@ -30,9 +33,10 @@ self.addEventListener('fetch', event => {
     const url = new URL(req.url);
     if (url.origin === self.location.origin) {
         event.respondWith(pageNetworkFirst(req, url));
-    } else {
+    } else if (TOOL_HOSTS.includes(url.hostname)) {
         event.respondWith(toolCacheFirst(req));
     }
+    // autres adresses (météo…) : le navigateur s'en occupe normalement, rien n'est gardé
 });
 
 // Une seule copie de la page, quelle que soit l'adresse (?v=26, dossier, index.html)
