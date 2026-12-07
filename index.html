@@ -90,6 +90,13 @@
         input, select { -webkit-appearance: none; outline: none; }
         .btn-press:active { transform: scale(0.96); opacity: 0.8; }
 
+        /* Boutons de choix du nombre de sacs */
+        .sac-btn { background: #f2f2f7; color: #334155; border-radius: 12px; padding: 14px 0; font-weight: 900; font-size: 20px; transition: all 0.15s; }
+        .sac-btn.selected { background: #d97706; color: #ffffff; box-shadow: 0 4px 10px rgba(217,119,6,0.3); }
+
+        /* Pastille sur l'onglet Données quand un remplissage a été retrouvé */
+        .nav-badge { position: absolute; top: 6px; right: calc(50% - 20px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 800; line-height: 16px; text-align: center; }
+
         .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 
@@ -177,31 +184,45 @@
             <button onclick="exportCSV()" class="bg-brand-500 text-white text-xs font-black px-3 py-2 rounded-lg btn-press shrink-0">Sauvegarder</button>
         </div>
 
-        <!-- Saisie Rapide avec Menu Déroulant -->
+        <!-- Ouverte dans Safari au lieu de l'app de l'écran d'accueil : les données ne sont pas les mêmes -->
+        <div id="safari-banner" class="hidden ios-card p-4 bg-red-50 border border-red-200 text-xs font-bold text-red-800">
+            ⚠️ Tu es dans Safari, pas dans l'app de l'écran d'accueil : Safari garde ses propres données, différentes de celles de l'app. Ouvre plutôt PelletsApp depuis son icône.
+        </div>
+
+        <!-- Remplissages retrouvés (anciennes sauvegardes, copie d'avant import) -->
+        <button id="recovery-banner" onclick="setTab('data')" class="hidden w-full text-left ios-card p-4 bg-blue-50 border border-blue-200 text-xs font-bold text-blue-900 btn-press"></button>
+
+        <!-- Nouveau remplissage -->
         <div class="ios-card p-5 border-2 border-brand-500/20">
             <h3 class="text-xs font-black text-brand-600 uppercase tracking-widest mb-4 flex items-center gap-2">
                 <span>✍️</span> Nouveau remplissage
             </h3>
             <div class="flex flex-col gap-3">
-                <input type="datetime-local" id="add-date" class="w-full bg-ios-bg p-4 rounded-xl font-bold text-sm border-none">
-                
-                <div class="grid grid-cols-2 gap-3 w-full">
-                    <div class="relative w-full">
-                        <select id="add-sacs" class="w-full bg-ios-bg p-4 rounded-xl font-black text-xl text-center border-none m-0 appearance-none text-brand-600">
-                            <option value="" disabled selected>Nb sacs</option>
-                            <option value="1">1 sac</option>
-                            <option value="2">2 sacs</option>
-                            <option value="3">3 sacs</option>
-                            <option value="4">4 sacs</option>
-                            <option value="5">5 sacs</option>
-                            <option value="6">6 sacs (Plein)</option>
-                        </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-400">
-                            <svg class="fill-current h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
-                        </div>
+                <div>
+                    <input type="datetime-local" id="add-date" class="w-full bg-ios-bg p-4 rounded-xl font-bold text-base border-none">
+                    <div class="flex items-center justify-between mt-1 px-1 text-[11px] font-bold min-h-[18px]">
+                        <span id="date-status" class="text-gray-400">🕒 Maintenant</span>
+                        <button id="date-reset" onclick="resetDateToNow()" class="hidden text-brand-600 btn-press">↺ Revenir à maintenant</button>
                     </div>
-                    <button onclick="addNewEntry()" class="w-full bg-brand-500 text-white p-4 rounded-xl font-black text-lg btn-press shadow-md shadow-brand-500/20 m-0">AJOUTER</button>
                 </div>
+
+                <div>
+                    <div class="grid grid-cols-6 gap-2">
+                        <button class="sac-btn btn-press" data-n="1" onclick="pickSacs(1)">1</button>
+                        <button class="sac-btn btn-press" data-n="2" onclick="pickSacs(2)">2</button>
+                        <button class="sac-btn btn-press" data-n="3" onclick="pickSacs(3)">3</button>
+                        <button class="sac-btn btn-press" data-n="4" onclick="pickSacs(4)">4</button>
+                        <button class="sac-btn btn-press" data-n="5" onclick="pickSacs(5)">5</button>
+                        <button class="sac-btn btn-press" data-n="6" onclick="pickSacs(6)">6</button>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 px-1">
+                        <span class="text-[11px] font-bold text-gray-400">Sacs mis dans la chaudière (6 = plein)</span>
+                        <button id="sac-other" onclick="pickOtherSacs()" class="text-[11px] font-bold text-brand-600 btn-press">Autre…</button>
+                    </div>
+                    <input type="hidden" id="add-sacs" value="">
+                </div>
+
+                <button id="add-btn" onclick="addNewEntry()" class="w-full bg-brand-500 text-white p-4 rounded-xl font-black text-lg btn-press shadow-md shadow-brand-500/20 m-0">AJOUTER</button>
             </div>
         </div>
 
@@ -232,9 +253,11 @@
                 </div>
                 <div class="text-right flex flex-col items-end">
                     <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Stock Restant</span>
-                    <div class="mt-1 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700 flex items-center">
-                        <input type="number" id="stock-mobile" value="15" min="0" class="w-10 bg-transparent text-white font-black text-center text-xl m-0 p-0">
-                    </div>
+                    <!-- Stock : on le corrige après avoir compté les sacs (plus de saisie directe par erreur) -->
+                    <button onclick="correctStock()" class="mt-1 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700 flex items-center gap-2 btn-press" title="Corriger le stock après comptage">
+                        <span id="stock-mobile" class="text-white font-black text-xl">0</span>
+                        <span class="text-xs opacity-70">✏️</span>
+                    </button>
                     
                     <!-- Bouton Déclarer Livraison -->
                     <button onclick="declareDelivery()" class="mt-2 text-[10px] font-bold text-brand-400 bg-brand-500/10 px-2 py-1.5 rounded-lg border border-brand-500/20 hover:bg-brand-500/30 transition-colors flex items-center gap-1 active:scale-95">
@@ -247,7 +270,9 @@
                     </p>
                 </div>
             </div>
+            <p class="text-[10px] text-slate-500 mt-3 relative z-10">Stock = sacs en réserve, hors chaudière.</p>
         </div>
+        <p class="text-center text-[10px] text-gray-400">PelletsApp <span class="app-version"></span></p>
     </div>
 
 
@@ -271,11 +296,13 @@
                     <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">🏆 Saison la plus gourmande</span>
                     <div id="ext-max-year" class="text-xl font-black text-slate-800">----</div>
                     <div id="ext-max-year-val" class="text-xs font-bold text-brand-600">0 sacs</div>
+                    <div id="ext-max-year-alt" class="text-[10px] font-bold text-gray-500 mt-1 leading-tight"></div>
                 </div>
                 <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
                     <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">🌱 Saison la plus économe</span>
                     <div id="ext-min-year" class="text-xl font-black text-slate-800">----</div>
                     <div id="ext-min-year-val" class="text-xs font-bold text-green-600">0 sacs</div>
+                    <div id="ext-min-year-alt" class="text-[10px] font-bold text-gray-500 mt-1 leading-tight"></div>
                 </div>
                 <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
                     <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">🥶 Mois Record</span>
@@ -283,9 +310,9 @@
                     <div id="ext-max-month-val" class="text-xs font-bold text-blue-600 mt-1">0 sacs</div>
                 </div>
                 <div class="bg-ios-bg p-3 rounded-xl border border-gray-100">
-                    <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">⏱️ Délai Moyen</span>
-                    <div id="ext-avg-delay" class="text-lg font-black text-slate-800 leading-tight">-- j -- h</div>
-                    <div class="text-xs font-medium text-gray-500 mt-1">Entre 2 ajouts</div>
+                    <span class="text-[10px] text-ios-secondary uppercase font-bold block mb-1">⏱️ En hiver</span>
+                    <div id="ext-avg-delay" class="text-lg font-black text-slate-800 leading-tight">--</div>
+                    <div class="text-xs font-medium text-gray-500 mt-1">entre 2 remplissages (nov → fév)</div>
                 </div>
             </div>
         </div>
@@ -344,6 +371,20 @@
     <div id="tab-history" class="tab-content">
         <h1 class="text-3xl font-extrabold mb-6 px-1">📋 Journal</h1>
 
+        <!-- Rappel : trou à classer plus bas -->
+        <button id="gap-hint" onclick="document.getElementById('periods-card').scrollIntoView({ behavior: 'smooth' })" class="hidden w-full text-left ios-card p-3 bg-blue-50 border border-blue-200 text-xs font-bold text-blue-900 btn-press"></button>
+
+        <div class="ios-card overflow-hidden">
+            <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary flex justify-between items-center">
+                <span>Historique des saisies</span>
+                <span id="entry-count" class="bg-brand-100 text-brand-600 px-2 py-1 rounded-full">0</span>
+            </div>
+            <table class="w-full text-left text-sm">
+                <tbody id="tbody-mobile" class="divide-y divide-gray-50"></tbody>
+            </table>
+            <button id="journal-more" onclick="toggleJournalAll()" class="hidden w-full p-4 text-sm font-bold text-brand-600 border-t btn-press"></button>
+        </div>
+
         <!-- Livraisons (avec prix) -->
         <div class="ios-card overflow-hidden">
             <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary flex justify-between items-center">
@@ -363,7 +404,7 @@
         </div>
 
         <!-- Absences et trous dans les saisies (retirés des moyennes et de la prévision) -->
-        <div class="ios-card overflow-hidden">
+        <div id="periods-card" class="ios-card overflow-hidden">
             <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary flex justify-between items-center">
                 <span>🧳 Absences et trous</span>
                 <button onclick="togglePeriodForm()" class="text-brand-600 normal-case text-xs font-bold btn-press">+ Ajouter</button>
@@ -389,18 +430,65 @@
             <div id="period-list"></div>
         </div>
 
-        <div class="ios-card overflow-hidden">
-            <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary flex justify-between items-center">
-                <span>Historique des saisies</span>
-                <span id="entry-count" class="bg-brand-100 text-brand-600 px-2 py-1 rounded-full">0</span>
-            </div>
-            <div class="max-h-[65vh] overflow-y-auto custom-scrollbar">
-                <table class="w-full text-left text-sm">
-                    <tbody id="tbody-mobile" class="divide-y divide-gray-50"></tbody>
-                </table>
-            </div>
+    </div>
+
+
+    <!-- ============================================== -->
+    <!-- Onglet 4 : DONNÉES (sauvegarde, restauration, récupération) -->
+    <!-- ============================================== -->
+    <div id="tab-data" class="tab-content">
+        <h1 class="text-3xl font-extrabold mb-1 px-1">💾 Données</h1>
+        <p class="text-xs font-bold text-gray-400 mb-5 px-1">PelletsApp <span class="app-version"></span></p>
+
+        <!-- Remplissages retrouvés -->
+        <div id="recovery-card" class="hidden ios-card p-4 border-2 border-blue-200">
+            <h3 class="text-[10px] font-black text-blue-700 uppercase tracking-widest mb-2">🛟 Remplissages retrouvés</h3>
+            <p class="text-xs text-gray-500 mb-3">Ces remplissages sont dans une autre sauvegarde de l'iPhone (ancienne version de l'app, ou copie faite avant un import), mais plus dans tes données actuelles.</p>
+            <div id="recovery-list"></div>
         </div>
-        <p class="text-center text-[10px] text-gray-400 mt-2">PelletsApp v29</p>
+
+        <!-- Sauvegarde -->
+        <div class="ios-card p-4">
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-2">Sauvegarde</h3>
+            <p id="export-status" class="text-xs text-gray-500 mb-3"></p>
+            <button onclick="exportCSV()" class="w-full bg-brand-500 text-white p-3 rounded-xl font-black text-sm btn-press">💾 Sauvegarder (fichier CSV)</button>
+            <p class="text-[11px] text-gray-400 mt-2">Choisis « Enregistrer dans Fichiers » → iCloud Drive : ta sauvegarde sera à l'abri même si l'iPhone est perdu.</p>
+        </div>
+
+        <!-- Restauration -->
+        <div class="ios-card p-4">
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-2">Restaurer depuis un fichier</h3>
+            <p class="text-xs text-gray-500 mb-3">Par défaut, l'app <b>ajoute ce qui manque</b> sans rien effacer. Remplacer toutes les données demande une confirmation, et une copie de secours est gardée.</p>
+            <label class="block w-full bg-ios-bg text-slate-700 p-3 rounded-xl font-black text-sm text-center btn-press cursor-pointer border border-gray-200">
+                📥 Choisir un fichier CSV
+                <input type="file" id="csv-mobile" accept=".csv,text/csv" class="hidden" onchange="handleImport(this)">
+            </label>
+        </div>
+
+        <!-- Corbeille -->
+        <div id="trash-card" class="hidden ios-card overflow-hidden">
+            <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary">🗑️ Remplissages supprimés</div>
+            <div id="trash-list"></div>
+        </div>
+
+        <!-- Historique des modifications -->
+        <div class="ios-card overflow-hidden">
+            <div class="p-4 bg-slate-50 border-b text-[10px] font-black uppercase text-ios-secondary">📜 Historique des modifications</div>
+            <div id="log-list"></div>
+            <button id="log-more" onclick="toggleLogAll()" class="hidden w-full p-3 text-xs font-bold text-brand-600 border-t btn-press"></button>
+        </div>
+
+        <!-- État de l'app -->
+        <div class="ios-card p-4">
+            <h3 class="text-[10px] font-black text-ios-secondary uppercase tracking-widest mb-3">ℹ️ État de l'app</h3>
+            <div id="diag" class="text-xs text-slate-700 flex flex-col gap-2"></div>
+        </div>
+    </div>
+
+    <!-- Message de confirmation (avec « Annuler ») -->
+    <div id="toast" class="hidden fixed left-4 right-4 z-[200] bg-slate-900 text-white rounded-2xl p-4 shadow-xl items-center gap-3" style="bottom: calc(76px + env(safe-area-inset-bottom));">
+        <div id="toast-text" class="text-sm font-bold flex-1 leading-snug"></div>
+        <button id="toast-undo" class="hidden text-amber-400 font-black text-sm shrink-0 px-2 py-1 btn-press">Annuler</button>
     </div>
 
 
@@ -417,10 +505,10 @@
         <button onclick="setTab('history')" id="nav-history" class="nav-item btn-press">
             <span class="icon">📋</span><span>JOURNAL</span>
         </button>
-        <label class="nav-item cursor-pointer btn-press">
-            <span class="icon">📥</span><span>IMPORT</span>
-            <input type="file" id="csv-mobile" accept=".csv" class="hidden" onchange="handleImport(this)">
-        </label>
+        <button onclick="setTab('data')" id="nav-data" class="nav-item btn-press relative">
+            <span class="icon">💾</span><span>DONNÉES</span>
+            <span id="nav-data-badge" class="nav-badge hidden"></span>
+        </button>
     </nav>
 
     <!-- ============================================== -->
@@ -428,16 +516,30 @@
     <!-- ============================================== -->
     <script>
         // ==========================================================
-        // PelletsApp v29 : saisons de chauffe, prix des sacs, mode sans réseau, absences
+        // PelletsApp v30
+        // Saisons de chauffe, prix des sacs, mode sans réseau, absences,
+        // + fiabilité des enregistrements (copie de sécurité, récupération, historique)
         // ==========================================================
+        const APP_VERSION = '30';
 
         // Nom de sauvegarde FIXE : ne plus jamais le changer d'une version à l'autre.
         const STORAGE_KEY = 'pelletsapp_donnees';
-        // Anciens noms (versions précédentes) : relus pour reprendre les données, jamais effacés.
+        // Anciens noms (versions précédentes) : relus, jamais effacés ni modifiés.
         const OLD_KEYS = ['pellet_mobile_final_v26', 'pellet_mobile_final_v25', 'pellet_mobile_final_v24'];
-        // Copie de secours faite automatiquement juste avant chaque import.
+        // Copie faite automatiquement juste avant de remplacer les données par un fichier.
         const BACKUP_KEY = 'pelletsapp_copie_avant_import';
+        // Données illisibles : mises de côté ici au lieu d'être écrasées.
+        const CORRUPT_KEY = 'pelletsapp_illisible';
+        // Copie de sécurité dans une 2e mémoire de l'iPhone (IndexedDB)
+        const IDB_NAME = 'pelletsapp', IDB_STORE = 'copies', IDB_KEY = 'donnees';
+
         const BACKUP_REMINDER_DAYS = 30;
+        const DATE_CONFIRM_MIN = 30;      // date différente de "maintenant" de plus de 30 min : on demande
+        const RETURN_RESET_HOURS = 2;     // date modifiée puis oubliée : remise à "maintenant" après 2 h hors de l'app
+        const NEAR_DUPLICATE_HOURS = 2;   // deux saisies à moins de 2 h d'écart : signalées dans le Journal
+        const RECOVERY_DAYS = 90;         // remplissages retrouvés : seulement les 90 derniers jours
+        const LOG_MAX = 300, TRASH_MAX = 30, DISMISSED_MAX = 500;
+        const JOURNAL_PAGE = 30;
         const DAY = 86400000;
 
         // Saison de chauffe : du 1er septembre au 31 août
@@ -453,16 +555,27 @@
         function seasonLabel(y) { return `${y}-${String(y + 1).slice(2)}`; }      // 2025 -> "2025-26"
         function seasonIndex(month) { return (month - SEASON_START + 12) % 12; }  // septembre -> 0
 
+        // Clés reconnues dans la sauvegarde ; les autres sont conservées telles quelles
+        // (une version plus récente de l'app ne perdra donc rien si une ancienne tourne un jour).
+        const KNOWN_KEYS = ['version', 'rev', 'savedAt', 'data', 'stock', 'deliveries', 'lastDeliveryDate', 'lastDeliveryQty',
+            'lastExport', 'periods', 'dismissedGaps', 'log', 'trash', 'dismissedRecoveries'];
+
         const state = {
             data: [],
             stock: 15,
-            deliveries: [],   // { id, ts, qty, price (prix total en €, ou null), hist (ancienne livraison : n'a pas changé le stock) }
+            deliveries: [],          // { id, ts, qty, price (prix total en €, ou null), hist (ancienne livraison : n'a pas changé le stock) }
             lastExport: null,
+            periods: [],             // { id, start, end (exclu), kind } : absences / trous retirés des statistiques
+            dismissedGaps: [],       // trous repérés déclarés "normaux"
+            log: [],                 // historique des modifications { t, m }
+            trash: [],               // remplissages supprimés { ts, sacs, ded, deletedAt }
+            dismissedRecoveries: [], // remplissages retrouvés que tu as choisi d'ignorer
+            rev: 0, savedAt: null, extra: {},
+            lsLoaded: false, lsHadRev: false, loadError: false, persisted: null,
             currentTab: 'dashboard',
             charts: { history: null, yoy: null, pace: null },
             hiddenSeasons: new Set(),
-            periods: [],       // { id, start, end (exclu), kind } : absences / trous retirés des statistiques
-            dismissedGaps: []  // trous repérés que tu as déclarés "normaux" (on ne les repropose plus)
+            journalAll: false, logAll: false
         };
 
         // Chaque saisie reçoit un numéro unique : supprimer une ligne n'efface plus ses "jumelles".
@@ -475,13 +588,22 @@
         function makePeriod(start, end, kind) {
             return { id: nextId++, start: start, end: end, kind: KIND_LABELS[kind] ? kind : 'inconnu' };
         }
-        // Ce moment est-il dans une absence / un trou déclaré ?
-        function isExcluded(t) {
-            for (const p of state.periods) if (t >= p.start && t < p.end) return true;
-            return false;
-        }
         function makeDelivery(ts, qty, price, hist) {
             return { id: nextId++, ts: ts, qty: qty, price: (price > 0 ? price : null), hist: !!hist };
+        }
+        // Période (absence / trou) qui contient ce moment, ou null
+        function periodAt(t) {
+            for (const p of state.periods) if (t >= p.start && t < p.end) return p;
+            return null;
+        }
+        function isExcluded(t) { return periodAt(t) !== null; }
+        // Identité d'un remplissage (à la minute près, comme dans les fichiers CSV)
+        function entryKey(e) { return Math.floor(e.ts / 60000) + '|' + Number(e.sacs); }
+        function deliveryKey(d) { return Math.floor(d.ts / 60000) + '|' + Number(d.qty); }
+
+        function num(v) {
+            const n = typeof v === 'number' ? v : parseFloat(v);
+            return Number.isFinite(n) ? n : null;
         }
 
         // Ligne pointillée au début de chaque saison (septembre) dans l'évolution historique
@@ -506,7 +628,7 @@
 
         function parseDateRobust(dateStr) {
             if (!dateStr) return null;
-            const cleanStr = dateStr.trim();
+            const cleanStr = String(dateStr).trim();
             const datePart = cleanStr.split(/[ T]/)[0];
             const timePart = cleanStr.split(/[ T]/)[1] || "00:00:00";
 
@@ -531,10 +653,21 @@
             return null;
         }
 
-        function fmtSacs(v) { return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+        function fmtSacs(v) { return Number.isInteger(v) ? String(v) : Number(v).toFixed(1); }
         function fmtEuro(v) { return v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }); }
         function fmtEuro0(v) { return Math.round(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }); }
         function fmtDate(ts) { return new Date(ts).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+        // "lun. 7 déc. à 10:16" (l'année est ajoutée si ce n'est pas l'année en cours)
+        function fmtWhen(d) {
+            d = d instanceof Date ? d : new Date(d);
+            const opts = { weekday: 'short', day: 'numeric', month: 'short' };
+            if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+            return d.toLocaleDateString('fr-FR', opts) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        }
+        function sacsText(n) { return `${fmtSacs(n)} sac${n > 1 ? 's' : ''}`; }
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
         function parseNumber(str) {
             if (str === null || str === undefined) return NaN;
             const s = String(str).replace(/\s/g, '').replace('€', '').replace(',', '.');
@@ -547,78 +680,384 @@
         function lastDelivery() {
             return state.deliveries.length ? state.deliveries.reduce((a, b) => (b.ts > a.ts ? b : a)) : null;
         }
-
-        // --- DATE DE SAISIE TOUJOURS À JOUR ---
-        // L'app peut rester ouverte en arrière-plan sur l'iPhone pendant des jours.
-        // La date est donc remise à "maintenant" au retour dans l'app et après chaque ajout,
-        // sauf si tu l'as changée toi-même.
-        let dateEdited = false;
-        function refreshDate() {
-            const now = new Date();
-            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-            document.getElementById('add-date').value = now.toISOString().slice(0, 16);
+        function isStandalone() {
+            return window.navigator.standalone === true ||
+                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+        }
+        function isIOS() {
+            return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         }
 
-        function init() {
-            refreshDate();
+        // ==========================================================
+        // ENREGISTREMENT
+        // - mémoire principale de l'iPhone (localStorage)
+        // - + copie de sécurité dans une 2e mémoire (IndexedDB) : si l'iPhone perd la dernière
+        //   écriture (app fermée de force juste après, par exemple), l'app la récupère au lancement
+        // - chaque enregistrement porte un numéro (rev) pour savoir laquelle est la plus récente
+        // ==========================================================
+        function addLog(m) {
+            state.log.push({ t: Date.now(), m: m });
+            if (state.log.length > LOG_MAX) state.log = state.log.slice(-LOG_MAX);
+        }
 
-            let raw = localStorage.getItem(STORAGE_KEY), fromOld = false;
+        function payload() {
+            const ld = lastDelivery();
+            return Object.assign({}, state.extra, {
+                version: APP_VERSION,
+                rev: state.rev,
+                savedAt: state.savedAt,
+                data: state.data.map(d => ({ ts: d.ts, sacs: d.sacs, ded: d.ded })),
+                stock: state.stock,
+                deliveries: state.deliveries.map(d => ({ ts: d.ts, qty: d.qty, price: d.price, hist: d.hist })),
+                // gardés pour que les anciennes versions retrouvent la dernière livraison
+                lastDeliveryDate: ld ? ld.ts : null,
+                lastDeliveryQty: ld ? ld.qty : null,
+                lastExport: state.lastExport,
+                periods: state.periods.map(p => ({ start: p.start, end: p.end, kind: p.kind })),
+                dismissedGaps: state.dismissedGaps,
+                log: state.log,
+                trash: state.trash,
+                dismissedRecoveries: state.dismissedRecoveries
+            });
+        }
+
+        // Charge une sauvegarde en vérifiant chaque ligne ; renvoie le nombre de lignes illisibles écartées
+        function applyPayload(p) {
+            p = (p && typeof p === 'object') ? p : {};
+            let dropped = 0;
+            state.data = (Array.isArray(p.data) ? p.data : []).reduce((acc, d) => {
+                const ts = d ? num(d.ts) : null, sacs = d ? num(d.sacs) : null;
+                if (ts === null || sacs === null || sacs <= 0) { dropped++; return acc; }
+                const ded = (d.ded === undefined || d.ded === null || num(d.ded) === null) ? undefined : num(d.ded);
+                acc.push(makeEntry(ts, sacs, ded));
+                return acc;
+            }, []).sort((a, b) => a.ts - b.ts);
+
+            const st = num(p.stock);
+            state.stock = st === null ? 15 : st;
+
+            if (Array.isArray(p.deliveries)) {
+                state.deliveries = p.deliveries
+                    .filter(d => d && num(d.ts) !== null && num(d.qty) > 0)
+                    .map(d => makeDelivery(num(d.ts), num(d.qty), num(d.price), d.hist));
+            } else if (num(p.lastDeliveryDate) !== null && num(p.lastDeliveryQty) > 0) {
+                // Versions précédentes : seule la dernière livraison était connue
+                state.deliveries = [makeDelivery(num(p.lastDeliveryDate), num(p.lastDeliveryQty), null, false)];
+            } else {
+                state.deliveries = [];
+            }
+            state.lastExport = num(p.lastExport);
+            state.periods = (Array.isArray(p.periods) ? p.periods : [])
+                .filter(x => x && num(x.start) !== null && num(x.end) !== null && num(x.end) > num(x.start))
+                .map(x => makePeriod(num(x.start), num(x.end), x.kind));
+            state.dismissedGaps = (Array.isArray(p.dismissedGaps) ? p.dismissedGaps : []).map(num).filter(v => v !== null);
+            state.log = Array.isArray(p.log) ? p.log.filter(l => l && num(l.t) !== null && typeof l.m === 'string').slice(-LOG_MAX) : [];
+            state.trash = Array.isArray(p.trash) ? p.trash.filter(x => x && num(x.ts) !== null && num(x.sacs) > 0).slice(-TRASH_MAX) : [];
+            state.dismissedRecoveries = Array.isArray(p.dismissedRecoveries) ? p.dismissedRecoveries.filter(k => typeof k === 'string').slice(-DISMISSED_MAX) : [];
+            state.rev = num(p.rev) || 0;
+            state.savedAt = num(p.savedAt);
+            state.extra = {};
+            Object.keys(p).forEach(k => { if (!KNOWN_KEYS.includes(k)) state.extra[k] = p[k]; });
+            return dropped;
+        }
+
+        function save(logMsg) {
+            if (logMsg) addLog(logMsg);
+            state.rev = (state.rev || 0) + 1;
+            state.savedAt = Date.now();
+            const json = JSON.stringify(payload());
+            let ok = true;
+            try { localStorage.setItem(STORAGE_KEY, json); } catch (e) { ok = false; }
+            idbPut(json);
+            if (!ok) alert("⚠️ Impossible d'enregistrer dans la mémoire de l'iPhone. Fais une sauvegarde 💾 tout de suite (onglet Données).");
+            return ok;
+        }
+
+        // --- Copie de sécurité (IndexedDB) ---
+        const idbState = { ok: null, lastWrite: null, error: null };
+        let idbPromise = null;
+        function withTimeout(p, ms) {
+            return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('délai dépassé')), ms))]);
+        }
+        function errText(e) { return (e && (e.message || e.name)) ? String(e.message || e.name) : String(e); }
+        function idbOpen() {
+            if (!window.indexedDB) return Promise.reject(new Error('non disponible'));
+            if (!idbPromise) {
+                idbPromise = new Promise((resolve, reject) => {
+                    let req;
+                    try { req = indexedDB.open(IDB_NAME, 1); } catch (e) { reject(e); return; }
+                    req.onupgradeneeded = () => { req.result.createObjectStore(IDB_STORE); };
+                    req.onsuccess = () => {
+                        const db = req.result;
+                        db.onclose = () => { idbPromise = null; };
+                        db.onversionchange = () => { db.close(); idbPromise = null; };
+                        resolve(db);
+                    };
+                    req.onerror = () => reject(req.error);
+                    req.onblocked = () => reject(new Error('bloquée'));
+                }).catch(e => { idbPromise = null; throw e; });
+            }
+            return idbPromise;
+        }
+        function idbPut(json) {
+            const p = idbOpen().then(db => new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).put(json, IDB_KEY);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+                tx.onabort = () => reject(tx.error);
+            }));
+            return withTimeout(p, 5000).then(
+                () => { idbState.ok = true; idbState.lastWrite = Date.now(); idbState.error = null; },
+                e => { idbState.ok = false; idbState.error = errText(e); idbPromise = null; }
+            );
+        }
+        function idbGet() {
+            return idbOpen().then(db => new Promise((resolve, reject) => {
+                const tx = db.transaction(IDB_STORE, 'readonly');
+                const r = tx.objectStore(IDB_STORE).get(IDB_KEY);
+                r.onsuccess = () => resolve(r.result);
+                r.onerror = () => reject(r.error);
+            }));
+        }
+
+        // Au lancement : compare la mémoire principale et la copie de sécurité, garde la plus récente
+        async function syncWithSafetyCopy() {
+            let raw;
+            try {
+                raw = await withTimeout(idbGet(), 4000);
+                idbState.ok = true;
+            } catch (e) {
+                idbState.ok = false; idbState.error = errText(e); idbPromise = null;
+                refreshDataTab();
+                return;
+            }
             if (!raw) {
-                for (const k of OLD_KEYS) {
-                    raw = localStorage.getItem(k);
-                    if (raw) { fromOld = true; break; }
-                }
+                if (state.lsLoaded || state.data.length) idbPut(JSON.stringify(payload()));
+                refreshDataTab();
+                return;
             }
-            if (raw) {
-                try {
-                    const p = JSON.parse(raw);
-                    state.data = (p.data || []).map(d => makeEntry(d.ts, d.sacs, d.ded)).sort((a, b) => a.ts - b.ts);
-                    state.stock = p.stock !== undefined ? p.stock : 15;
-                    if (Array.isArray(p.deliveries)) {
-                        state.deliveries = p.deliveries.map(d => makeDelivery(d.ts, d.qty, d.price, d.hist));
-                    } else if (p.lastDeliveryDate && p.lastDeliveryQty) {
-                        // Versions précédentes : seule la dernière livraison était connue
-                        state.deliveries = [makeDelivery(p.lastDeliveryDate, p.lastDeliveryQty, null, false)];
-                    }
-                    state.lastExport = p.lastExport || null;
-                    state.periods = (p.periods || []).map(x => makePeriod(x.start, x.end, x.kind));
-                    state.dismissedGaps = p.dismissedGaps || [];
-                    // Recopie sous le nom fixe ; l'ancienne sauvegarde reste intacte par sécurité.
-                    if (fromOld) save();
-                } catch (e) { state.data = []; }
-            }
-            document.getElementById('stock-mobile').value = state.stock;
-            updateUI();
+            let p;
+            try { p = JSON.parse(raw); } catch (e) { idbPut(JSON.stringify(payload())); return; }
+            const idbRev = num(p.rev) || 0;
 
+            if (state.loadError || !state.lsLoaded || (state.lsHadRev && idbRev > state.rev)) {
+                adoptSafetyCopy(p);
+            } else if (!state.lsHadRev && idbRev > 0) {
+                mergeSafetyCopy(p);
+            } else if (idbRev < state.rev) {
+                idbPut(JSON.stringify(payload()));
+            }
+            refreshDataTab();
+        }
+
+        function coreSignature() {
+            return JSON.stringify([state.data.map(entryKey), state.stock, state.deliveries.map(d => [deliveryKey(d), d.price]), state.periods.map(p => [p.start, p.end, p.kind])]);
+        }
+
+        // La mémoire principale a perdu des modifications : on reprend la copie de sécurité
+        function adoptSafetyCopy(p) {
+            const before = coreSignature();
+            const curKeys = new Set(state.data.map(entryKey));
+            const extra = (Array.isArray(p.data) ? p.data : []).filter(d => d && num(d.ts) !== null && !curKeys.has(entryKey({ ts: num(d.ts), sacs: num(d.sacs) })));
+            applyPayload(p);
+            state.loadError = false;
+            if (coreSignature() === before && !extra.length) { save(); updateUI(); return; }
+            save('Données reprises depuis la copie de sécurité' + (extra.length ? ` (${extra.length} remplissage(s) qui manquaient)` : ''));
+            updateUI();
+            const list = extra.slice(-3).map(d => `${fmtWhen(new Date(num(d.ts)))} (${sacsText(num(d.sacs))})`).join(', ');
+            showToast(extra.length
+                ? `🛟 ${extra.length === 1 ? "1 remplissage qui n'avait pas été bien enregistré a été récupéré" : extra.length + " remplissages qui n'avaient pas été bien enregistrés ont été récupérés"} : ${list}`
+                : '🛟 Tes dernières modifications ont été récupérées depuis la copie de sécurité.', { duration: 12000 });
+        }
+
+        // Une ancienne version de l'app a écrit dans la mémoire principale après celle-ci :
+        // on réunit les deux pour ne rien perdre
+        function mergeSafetyCopy(p) {
+            const cur = new Set(state.data.map(entryKey));
+            let added = 0;
+            (Array.isArray(p.data) ? p.data : []).forEach(d => {
+                const ts = num(d.ts), sacs = num(d.sacs);
+                if (ts === null || !(sacs > 0)) return;
+                const k = entryKey({ ts: ts, sacs: sacs });
+                if (!cur.has(k)) { state.data.push(makeEntry(ts, sacs, 0)); cur.add(k); added++; }
+            });
+            state.data.sort((a, b) => a.ts - b.ts);
+            const logs = Array.isArray(p.log) ? p.log : [];
+            const seen = new Set(state.log.map(l => l.t + '|' + l.m));
+            logs.forEach(l => { if (l && !seen.has(l.t + '|' + l.m)) state.log.push(l); });
+            state.log.sort((a, b) => a.t - b.t);
+            if (!state.trash.length && Array.isArray(p.trash)) state.trash = p.trash.slice(-TRASH_MAX);
+            if (Array.isArray(p.dismissedRecoveries)) p.dismissedRecoveries.forEach(k => { if (!state.dismissedRecoveries.includes(k)) state.dismissedRecoveries.push(k); });
+            state.rev = Math.max(state.rev, num(p.rev) || 0);
+            save(`Données réunies avec la copie de sécurité${added ? ` (${added} remplissage(s) ajouté(s))` : ''}`);
+            updateUI();
+            if (added) showToast(`🛟 ${added} remplissage(s) récupéré(s) depuis la copie de sécurité.`, { duration: 10000 });
+        }
+
+        async function requestPersistence() {
+            try {
+                if (navigator.storage && navigator.storage.persisted) {
+                    let p = await navigator.storage.persisted();
+                    if (!p && navigator.storage.persist) p = await navigator.storage.persist();
+                    state.persisted = !!p;
+                }
+            } catch (e) { state.persisted = null; }
+            refreshDataTab();
+        }
+
+        function registerSW() {
             // Mode sans réseau : garde une copie de l'app sur l'appareil (fichier sw.js)
             if ('serviceWorker' in navigator) {
                 navigator.serviceWorker.register('sw.js').catch(() => {});
+                if (navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(() => refreshDataTab()).catch(() => {});
             }
         }
+
+        // ==========================================================
+        // MESSAGE DE CONFIRMATION (avec bouton "Annuler")
+        // ==========================================================
+        let toastTimer = null;
+        function showToast(html, opts) {
+            opts = opts || {};
+            const t = document.getElementById('toast');
+            document.getElementById('toast-text').innerHTML = html;
+            const u = document.getElementById('toast-undo');
+            if (opts.undo) {
+                u.classList.remove('hidden');
+                u.onclick = () => { hideToast(); opts.undo(); };
+            } else {
+                u.classList.add('hidden');
+                u.onclick = null;
+            }
+            t.classList.remove('hidden'); t.classList.add('flex');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(hideToast, opts.duration || 8000);
+        }
+        function hideToast() {
+            const t = document.getElementById('toast');
+            t.classList.add('hidden'); t.classList.remove('flex');
+            clearTimeout(toastTimer);
+        }
+
+        // ==========================================================
+        // DATE DE SAISIE : "maintenant" par défaut, toujours à jour
+        // ==========================================================
+        let dateEdited = false;   // vrai si tu as choisi une autre date toi-même
+        let hiddenAt = null;      // moment où l'app est passée en arrière-plan
+        function nowInputValue() {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            return now.toISOString().slice(0, 16);
+        }
+        function refreshDate() {
+            const el = document.getElementById('add-date');
+            const v = nowInputValue();
+            if (el.value !== v) el.value = v;
+        }
+        function renderDateStatus() {
+            const st = document.getElementById('date-status');
+            const rb = document.getElementById('date-reset');
+            if (!dateEdited) {
+                st.textContent = '🕒 Maintenant';
+                st.className = 'text-gray-400';
+                rb.classList.add('hidden');
+                return;
+            }
+            const v = document.getElementById('add-date').value;
+            const d = v ? new Date(v) : null;
+            if (!d || isNaN(d.getTime())) {
+                st.textContent = '⚠️ Date vide';
+                st.className = 'text-red-600';
+            } else {
+                st.textContent = '⚠️ Date choisie : ' + fmtWhen(d);
+                st.className = 'text-amber-600';
+            }
+            rb.classList.remove('hidden');
+        }
+        window.resetDateToNow = function() {
+            dateEdited = false;
+            refreshDate();
+            renderDateStatus();
+        };
+
+        // ==========================================================
+        // CHOIX DU NOMBRE DE SACS
+        // ==========================================================
+        window.pickSacs = function(n) {
+            document.getElementById('add-sacs').value = n ? String(n) : '';
+            document.querySelectorAll('.sac-btn').forEach(b => b.classList.toggle('selected', !!n && Number(b.dataset.n) === n));
+            document.getElementById('sac-other').textContent = (n && !(Number.isInteger(n) && n <= 6)) ? `Autre : ${fmtSacs(n)} ✓` : 'Autre…';
+            renderAddButton();
+        };
+        window.pickOtherSacs = function() {
+            const v = prompt('Combien de sacs as-tu mis dans la chaudière ?');
+            if (v === null) return;
+            const n = parseNumber(v);
+            if (isNaN(n) || n <= 0 || n > 30) { alert('Nombre de sacs invalide.'); return; }
+            pickSacs(n);
+        };
+        function renderAddButton() {
+            const v = parseFloat(document.getElementById('add-sacs').value);
+            document.getElementById('add-btn').textContent = v > 0 ? `AJOUTER ${v > 1 ? fmtSacs(v) + ' SACS' : '1 SAC'}` : 'AJOUTER';
+        }
+
+        // ==========================================================
+        // STOCK
+        // ==========================================================
+        function renderStock() {
+            document.getElementById('stock-mobile').textContent = fmtSacs(state.stock);
+        }
+        window.correctStock = function() {
+            const v = prompt(`📦 Combien de sacs te reste-t-il vraiment (comptés) ?\n\nStock actuel dans l'app : ${fmtSacs(state.stock)}`, fmtSacs(state.stock));
+            if (v === null) return;
+            const n = parseNumber(v);
+            if (isNaN(n) || n < 0) { alert('Nombre de sacs invalide.'); return; }
+            if (n === state.stock) return;
+            const before = state.stock, diff = n - before;
+            state.stock = n;
+            save(`Stock corrigé : ${fmtSacs(before)} → ${fmtSacs(n)} (${diff > 0 ? '+' : ''}${fmtSacs(diff)})`);
+            updateUI();
+            showToast(`📦 Stock corrigé : ${fmtSacs(before)} → ${fmtSacs(n)} sacs`, {
+                undo: () => { state.stock = before; save(`Correction du stock annulée (retour à ${fmtSacs(before)})`); updateUI(); }
+            });
+        };
 
         // ==========================================================
         // LIVRAISONS ET PRIX
         // ==========================================================
         window.declareDelivery = function() {
-            const qty = prompt("📦 Combien de sacs avez-vous reçu lors de cette livraison ?");
-            if (qty === null) return; // L'utilisateur a annulé
+            const qty = prompt("📦 Combien de sacs as-tu reçu lors de cette livraison ?");
+            if (qty === null) return; // annulé
 
-            const parsedQty = parseInt(qty);
+            const parsedQty = parseInt(qty, 10);
             if (isNaN(parsedQty) || parsedQty <= 0) {
-                alert("❌ Quantité invalide. Veuillez entrer un nombre (ex: 72).");
+                alert("❌ Quantité invalide. Indique un nombre (ex : 72).");
                 return;
             }
             const priceStr = prompt(`💶 Prix total payé pour ces ${parsedQty} sacs, en euros ?\n(laisse vide si tu ne sais pas, tu pourras l'ajouter plus tard dans le Journal)`);
             const price = parseNumber(priceStr);
 
+            const before = state.stock;
             state.stock += parsedQty;
-            state.deliveries.push(makeDelivery(Date.now(), parsedQty, isNaN(price) ? null : price, false));
-            document.getElementById('stock-mobile').value = state.stock;
-            save();
+            const del = makeDelivery(Date.now(), parsedQty, isNaN(price) ? null : price, false);
+            state.deliveries.push(del);
+            save(`Livraison : ${parsedQty} sacs${del.price ? ' · ' + fmtEuro(del.price) : ''} · stock ${fmtSacs(before)} → ${fmtSacs(state.stock)}`);
             updateUI();
-            const perSac = !isNaN(price) && price > 0 ? `\nPrix : ${fmtEuro(price / parsedQty)} le sac.` : '';
-            alert(`✅ Livraison enregistrée !\nVotre nouveau stock est de ${state.stock} sacs.${perSac}`);
+            const perSac = del.price ? ` · ${fmtEuro(del.price / parsedQty)} le sac` : '';
+            showToast(`📦 Livraison de ${parsedQty} sacs enregistrée<br><span class="font-normal text-slate-300">Stock : ${fmtSacs(before)} → ${fmtSacs(state.stock)}${perSac}</span>`, {
+                undo: () => undoDelivery(del.id)
+            });
         };
+        function undoDelivery(id) {
+            const d = state.deliveries.find(x => x.id === id);
+            if (!d) return;
+            state.deliveries = state.deliveries.filter(x => x.id !== id);
+            state.stock = Math.max(0, state.stock - d.qty);
+            save(`Livraison annulée : ${d.qty} sacs du ${fmtWhen(new Date(d.ts))}`);
+            updateUI();
+            showToast('↩️ Livraison annulée.');
+        }
 
         window.toggleDeliveryForm = function() {
             const f = document.getElementById('delivery-form');
@@ -630,7 +1069,7 @@
         // Ancienne livraison (facture) : ajoutée à l'historique sans toucher au stock
         window.addPastDelivery = function() {
             const dStr = document.getElementById('dl-date').value;
-            const qty = parseInt(document.getElementById('dl-qty').value);
+            const qty = parseInt(document.getElementById('dl-qty').value, 10);
             const price = parseNumber(document.getElementById('dl-price').value);
             const d = parseDateRobust(dStr);
             if (!d || isNaN(d.getTime())) { alert("Indique la date de la livraison."); return; }
@@ -638,11 +1077,11 @@
             if (d.getTime() > Date.now()) { alert("⚠️ La date est dans le futur."); return; }
             d.setHours(12);
             state.deliveries.push(makeDelivery(d.getTime(), qty, isNaN(price) ? null : price, true));
-            save();
+            save(`Ancienne livraison ajoutée : ${qty} sacs le ${fmtDate(d.getTime())}${price > 0 ? ' · ' + fmtEuro(price) : ''}`);
             ['dl-date', 'dl-qty', 'dl-price'].forEach(id => document.getElementById(id).value = '');
             toggleDeliveryForm();
             updateUI();
-            alert(`✅ Livraison du ${fmtDate(d.getTime())} ajoutée à l'historique (stock inchangé).`);
+            showToast(`✅ Livraison du ${fmtDate(d.getTime())} ajoutée à l'historique (stock inchangé).`);
         };
 
         window.editDeliveryPrice = function(id) {
@@ -653,19 +1092,23 @@
             if (v === null) return;
             const p = parseNumber(v);
             d.price = isNaN(p) || p <= 0 ? null : p;
-            save(); updateUI();
+            save(`Prix de la livraison du ${fmtDate(d.ts)} : ${d.price ? fmtEuro(d.price) : 'retiré'}`);
+            updateUI();
         };
 
         window.deleteDelivery = function(id) {
             const d = state.deliveries.find(x => x.id === id);
             if (!d) return;
             if (!confirm(`Supprimer la livraison de ${d.qty} sacs du ${fmtDate(d.ts)} ?`)) return;
+            let stockText = '';
             if (!d.hist && confirm(`Retirer aussi ces ${d.qty} sacs du stock ?\n(${fmtSacs(state.stock)} → ${fmtSacs(Math.max(0, state.stock - d.qty))})`)) {
+                const before = state.stock;
                 state.stock = Math.max(0, state.stock - d.qty);
-                document.getElementById('stock-mobile').value = state.stock;
+                stockText = ` · stock ${fmtSacs(before)} → ${fmtSacs(state.stock)}`;
             }
             state.deliveries = state.deliveries.filter(x => x.id !== id);
-            save(); updateUI();
+            save(`Livraison supprimée : ${d.qty} sacs du ${fmtDate(d.ts)}${stockText}`);
+            updateUI();
         };
 
         function renderDeliveries() {
@@ -686,7 +1129,7 @@
         }
 
         // Prix du sac pour une saison : moyenne des livraisons de la saison,
-        // sinon dernier prix connu avant la fin de la saison, sinon le premier prix connu.
+        // sinon dernier prix connu avant la fin de la saison, sinon inconnu.
         function priceForSeason(sy) {
             const priced = state.deliveries.filter(d => d.price > 0 && d.qty > 0);
             if (!priced.length) return null;
@@ -694,16 +1137,17 @@
             if (inS.length) return inS.reduce((s, d) => s + d.price, 0) / inS.reduce((s, d) => s + d.qty, 0);
             const end = new Date(sy + 1, SEASON_START, 1).getTime();
             const before = priced.filter(d => d.ts < end).sort((a, b) => b.ts - a.ts)[0];
-            return before ? before.price / before.qty : null; // aucun prix connu à cette époque
+            return before ? before.price / before.qty : null;
         }
 
-        function renderCosts(seasonTotals, curS) {
+        function renderCosts(seasonTotals, curS, est) {
             const el = document.getElementById('cost-content');
             const priced = state.deliveries.filter(d => d.price > 0 && d.qty > 0);
             if (!priced.length) {
                 el.innerHTML = `<p class="text-xs text-gray-500">Ajoute le prix de tes livraisons (onglet <b>Journal</b> → Livraisons, ou à la prochaine livraison) pour voir ici le prix du sac et le coût de chaque saison.</p>`;
                 return;
             }
+            est = est || {};
             const avg = priced.reduce((s, d) => s + d.price, 0) / priced.reduce((s, d) => s + d.qty, 0);
             const last = priced.reduce((a, b) => (b.ts > a.ts ? b : a));
             const seasons = Object.keys(seasonTotals).map(Number).sort((a, b) => b - a);
@@ -723,12 +1167,15 @@
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     ${seasons.map(s => {
                         const p = priceForSeason(s);
+                        // Remplissages pas notés : les sacs ont bien été brûlés → on chiffre l'estimation
+                        const onlyForgot = est[s] && est[s].kinds.size === 1 && est[s].kinds.has('oubli');
+                        const sacs = onlyForgot ? est[s].normal : seasonTotals[s];
                         return `
-                        <div class="bg-ios-bg p-3 rounded-xl border border-gray-100 flex flex-col items-center">
+                        <div class="bg-ios-bg p-3 rounded-xl border border-gray-100 flex flex-col items-center text-center">
                             <span class="text-[10px] font-black text-ios-secondary uppercase">${seasonLabel(s)}${s === curS ? ' · en cours' : ''}</span>
                             ${p === null
                                 ? '<span class="text-xs font-bold text-gray-400 mt-1">prix inconnu</span>'
-                                : `<span class="font-black text-slate-800 text-lg">≈ ${fmtEuro0(seasonTotals[s] * p)}</span>`}
+                                : `<span class="font-black text-slate-800 text-lg">≈ ${fmtEuro0(sacs * p)}</span>${onlyForgot ? '<span class="text-[10px] font-bold text-gray-500 leading-tight">avec les sacs pas notés</span>' : ''}`}
                         </div>`; }).join('')}
                 </div>
                 <p class="text-[10px] text-gray-400 mt-3">Estimation : sacs mis dans la chaudière pendant la saison × prix du sac de cette saison (ou du dernier achat avant). Ajoute tes anciennes factures pour remplir les saisons « prix inconnu ».</p>`;
@@ -802,7 +1249,7 @@
         function predictAutonomy(stock) {
             const segs = consumptionSegments();
             const rates = monthlyRates(segs);
-            if (!rates) return null;
+            if (!rates || !segs.length) return null;
 
             // Écart récent : 30 derniers jours observés comparés à la normale des mêmes jours
             let ratio = 1;
@@ -867,7 +1314,7 @@
             const segs = consumptionSegments();
             const rates = monthlyRates(segs);
             if (!rates) return res;
-            const actual = {}, typical = {}, days = {};
+            const actual = {}, typical = {}, days = {}, kinds = {};
             walkSegments(segs, -Infinity, Infinity, (m, sacs, d, y, excl) => {
                 if (!excl) return;
                 const s = seasonOf(new Date(y, m, 15));
@@ -875,16 +1322,26 @@
             });
             const first = new Date(state.data[0].date); first.setHours(12, 0, 0, 0);
             for (let d = first; d.getTime() <= Date.now(); d.setDate(d.getDate() + 1)) {
-                if (!isExcluded(d.getTime())) continue;
+                const p = periodAt(d.getTime());
+                if (!p) continue;
                 const s = seasonOf(d);
                 typical[s] = (typical[s] || 0) + rates[d.getMonth()];
                 days[s] = (days[s] || 0) + 1;
+                (kinds[s] = kinds[s] || new Set()).add(p.kind);
             }
             Object.keys(days).forEach(s => {
                 if (sv[s] === undefined) return;
-                res[s] = { normal: sv[s] - (actual[s] || 0) + typical[s], days: days[s] };
+                res[s] = { normal: sv[s] - (actual[s] || 0) + typical[s], days: days[s], kinds: kinds[s] };
             });
             return res;
+        }
+
+        // Texte selon le type de période : absence, oubli, ou mélange / inconnu
+        function estimateLabels(e) {
+            const k = [...e.kinds];
+            if (k.length === 1 && k[0] === 'absence') return { what: 'si tu avais été là', days: `${e.days} j d'absence` };
+            if (k.length === 1 && k[0] === 'oubli') return { what: 'avec les remplissages pas notés', days: `${e.days} j pas notés` };
+            return { what: 'en temps normal', days: `${e.days} j d'absence ou de trou` };
         }
 
         // Trous repérés automatiquement : au moins 14 jours en saison de chauffe
@@ -919,6 +1376,9 @@
 
         function renderPeriods() {
             const gaps = detectGaps();
+            const hint = document.getElementById('gap-hint');
+            hint.textContent = gaps.length ? `🧳 ${gaps.length === 1 ? '1 trou repéré' : gaps.length + ' trous repérés'} dans tes saisies, à classer plus bas ↓` : '';
+            hint.classList.toggle('hidden', !gaps.length);
             const btn = 'px-2 py-1.5 rounded-lg text-[11px] font-bold btn-press';
             document.getElementById('gap-suggestions').innerHTML = !gaps.length ? '' : `
                 <div class="p-4 border-b bg-blue-50">
@@ -950,13 +1410,16 @@
         }
 
         window.markGap = function(start, end, kind) {
-            state.periods.push(makePeriod(start, end, kind));
-            save(); updateUI();
+            const p = makePeriod(start, end, kind);
+            state.periods.push(p);
+            save(`Période classée « ${KIND_LABELS[p.kind]} » : ${periodText(p)}`);
+            updateUI();
         };
 
         window.dismissGap = function(start) {
             if (!state.dismissedGaps.includes(start)) state.dismissedGaps.push(start);
-            save(); updateUI();
+            save(`Trou du ${fmtDate(start)} déclaré normal`);
+            updateUI();
         };
 
         window.togglePeriodForm = function() {
@@ -973,8 +1436,9 @@
             e.setDate(e.getDate() + 1); // le jour de fin est inclus
             if (e <= s) { alert("La date de fin doit être après la date de début."); return; }
             const kind = document.getElementById('pd-kind').value;
-            state.periods.push(makePeriod(s.getTime(), e.getTime(), kind));
-            save();
+            const p = makePeriod(s.getTime(), e.getTime(), kind);
+            state.periods.push(p);
+            save(`Période ajoutée (« ${KIND_LABELS[p.kind]} ») : ${periodText(p)}`);
             ['pd-start', 'pd-end'].forEach(id => document.getElementById(id).value = '');
             togglePeriodForm();
             updateUI();
@@ -985,8 +1449,211 @@
             if (!p) return;
             if (!confirm(`Supprimer la période ${periodText(p)} ?\nElle comptera de nouveau dans les moyennes.`)) return;
             state.periods = state.periods.filter(x => x.id !== id);
-            save(); updateUI();
+            save(`Période supprimée : ${periodText(p)}`);
+            updateUI();
         };
+
+        // ==========================================================
+        // REMPLISSAGES RETROUVÉS
+        // Cherche dans les autres sauvegardes de l'iPhone (anciennes versions de l'app,
+        // copie faite avant un import) des remplissages récents qui ne sont plus dans
+        // les données actuelles. Seuls ceux plus récents que le dernier remplissage commun
+        // sont proposés (les anciennes suppressions volontaires ne reviennent pas).
+        // ==========================================================
+        function readStore(key) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) { return null; }
+        }
+
+        function recoveryCandidates() {
+            const cur = new Set(state.data.map(entryKey));
+            const skip = new Set(state.dismissedRecoveries);
+            state.trash.forEach(t => skip.add(entryKey(t)));
+            const horizon = Date.now() - RECOVERY_DAYS * DAY;
+            const out = new Map();
+            const sources = OLD_KEYS.map(k => ({ key: k, label: "ancienne version de l'app" }))
+                .concat([{ key: BACKUP_KEY, label: 'copie faite avant un import' }]);
+            for (const src of sources) {
+                const p = readStore(src.key);
+                if (!p || !Array.isArray(p.data)) continue;
+                const list = p.data
+                    .filter(d => d && num(d.ts) !== null && num(d.sacs) > 0)
+                    .map(d => ({ ts: num(d.ts), sacs: num(d.sacs) }));
+                let tStar = -Infinity;
+                list.forEach(d => { if (cur.has(entryKey(d)) && d.ts > tStar) tStar = d.ts; });
+                list.forEach(d => {
+                    const k = entryKey(d);
+                    if (d.ts > tStar && d.ts > horizon && !cur.has(k) && !skip.has(k) && !out.has(k)) {
+                        out.set(k, { ts: d.ts, sacs: d.sacs, source: src.label, key: k });
+                    }
+                });
+            }
+            return [...out.values()].sort((a, b) => b.ts - a.ts);
+        }
+
+        function renderRecovery() {
+            const list = recoveryCandidates();
+            const badge = document.getElementById('nav-data-badge');
+            const banner = document.getElementById('recovery-banner');
+            if (list.length) {
+                badge.textContent = list.length;
+                badge.classList.remove('hidden');
+                banner.innerHTML = `🛟 ${list.length === 1 ? '1 remplissage retrouvé' : list.length + ' remplissages retrouvés'} dans une autre sauvegarde de l'iPhone (le plus récent : ${fmtWhen(new Date(list[0].ts))}, ${sacsText(list[0].sacs)}). <u>Voir</u>`;
+                banner.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+                banner.classList.add('hidden');
+            }
+            return list;
+        }
+
+        function renderRecoveryCard(list) {
+            const card = document.getElementById('recovery-card');
+            if (!list.length) { card.classList.add('hidden'); return; }
+            card.classList.remove('hidden');
+            document.getElementById('recovery-list').innerHTML = list.map(c => `
+                <div class="py-3 border-t border-blue-100 first:border-0">
+                    <div class="text-sm font-black">${fmtWhen(new Date(c.ts))} · ${sacsText(c.sacs)}</div>
+                    <div class="text-[11px] text-gray-500 mb-2">trouvé dans : ${c.source}</div>
+                    <div class="flex gap-2">
+                        <button onclick="recoverEntry('${c.key}')" class="px-3 py-2 rounded-lg text-xs font-black bg-blue-600 text-white btn-press">Remettre</button>
+                        <button onclick="ignoreRecovery('${c.key}')" class="px-3 py-2 rounded-lg text-xs font-bold bg-white border border-gray-200 text-gray-600 btn-press">Ignorer</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        window.recoverEntry = function(key) {
+            const c = recoveryCandidates().find(x => x.key === key);
+            if (!c) return;
+            const when = fmtWhen(new Date(c.ts));
+            if (!confirm(`Remettre dans ton historique le remplissage du ${when} (${sacsText(c.sacs)}) ?`)) return;
+            let ded = 0;
+            if (state.stock > 0 && confirm(`Retirer aussi ces ${sacsText(c.sacs)} du stock ?\n(${fmtSacs(state.stock)} → ${fmtSacs(Math.max(0, state.stock - c.sacs))})\n\nOK si tu n'as pas déjà corrigé le stock à la main.`)) {
+                ded = Math.min(c.sacs, state.stock);
+            }
+            const before = state.stock;
+            state.stock -= ded;
+            state.data.push(makeEntry(c.ts, c.sacs, ded));
+            state.data.sort((a, b) => a.ts - b.ts);
+            save(`Remplissage retrouvé et remis : ${sacsText(c.sacs)} le ${when}${ded ? ` · stock ${fmtSacs(before)} → ${fmtSacs(state.stock)}` : ''}`);
+            updateUI();
+            showToast(`✅ Remplissage du ${when} remis dans l'historique.`);
+        };
+
+        window.ignoreRecovery = function(key) {
+            const c = recoveryCandidates().find(x => x.key === key);
+            if (!state.dismissedRecoveries.includes(key)) state.dismissedRecoveries.push(key);
+            if (state.dismissedRecoveries.length > DISMISSED_MAX) state.dismissedRecoveries = state.dismissedRecoveries.slice(-DISMISSED_MAX);
+            save(c ? `Remplissage retrouvé ignoré : ${sacsText(c.sacs)} le ${fmtWhen(new Date(c.ts))}` : 'Remplissage retrouvé ignoré');
+            updateUI();
+        };
+
+        // ==========================================================
+        // CORBEILLE (remplissages supprimés, récupérables)
+        // ==========================================================
+        function renderTrash() {
+            const card = document.getElementById('trash-card');
+            if (!state.trash.length) { card.classList.add('hidden'); return; }
+            card.classList.remove('hidden');
+            const items = state.trash.map((t, i) => ({ t: t, i: i })).reverse();
+            document.getElementById('trash-list').innerHTML = items.map(({ t, i }) => `
+                <div class="flex items-center justify-between p-4 border-b last:border-0 gap-2">
+                    <div class="text-xs font-bold">${fmtWhen(new Date(t.ts))} · ${sacsText(t.sacs)}<br><span class="text-ios-secondary font-normal">supprimé le ${fmtWhen(new Date(t.deletedAt))}</span></div>
+                    <button onclick="restoreFromTrash(${i})" class="px-3 py-2 rounded-lg text-xs font-black bg-slate-800 text-white btn-press">Remettre</button>
+                </div>`).join('');
+        }
+
+        window.restoreFromTrash = function(i, skipConfirm) {
+            const t = state.trash[i];
+            if (!t) return;
+            const when = fmtWhen(new Date(t.ts));
+            if (!skipConfirm && !confirm(`Remettre le remplissage du ${when} (${sacsText(t.sacs)}) ?` + (t.ded > 0 ? `\n\n${fmtSacs(t.ded)} sacs seront de nouveau retirés du stock.` : ''))) return;
+            const before = state.stock;
+            const ded = t.ded > 0 ? Math.min(t.ded, Math.max(0, state.stock)) : 0;
+            state.stock -= ded;
+            state.data.push(makeEntry(t.ts, t.sacs, ded));
+            state.data.sort((a, b) => a.ts - b.ts);
+            state.trash.splice(i, 1);
+            save(`Remplissage remis depuis la corbeille : ${sacsText(t.sacs)} le ${when}${ded ? ` · stock ${fmtSacs(before)} → ${fmtSacs(state.stock)}` : ''}`);
+            updateUI();
+            showToast(`↩️ Remplissage du ${when} remis.`);
+        };
+
+        // ==========================================================
+        // ONGLET DONNÉES
+        // ==========================================================
+        function renderLog() {
+            const el = document.getElementById('log-list');
+            const items = [...state.log].reverse();
+            const more = document.getElementById('log-more');
+            if (!items.length) {
+                el.innerHTML = '<p class="p-4 text-xs text-gray-400 text-center">Chaque ajout, suppression, livraison, correction du stock ou import sera noté ici.</p>';
+                more.classList.add('hidden');
+                return;
+            }
+            const shown = state.logAll ? items : items.slice(0, 10);
+            el.innerHTML = shown.map(l => `
+                <div class="px-4 py-2 border-b last:border-0 text-xs">
+                    <span class="text-gray-400 font-bold">${escapeHtml(fmtWhen(new Date(l.t)))}</span><br>${escapeHtml(l.m)}
+                </div>`).join('');
+            if (items.length > 10) {
+                more.textContent = state.logAll ? 'Afficher moins' : `Afficher tout (${items.length})`;
+                more.classList.remove('hidden');
+            } else {
+                more.classList.add('hidden');
+            }
+        }
+        window.toggleLogAll = function() { state.logAll = !state.logAll; renderLog(); };
+
+        function storeSummary(key) {
+            const p = readStore(key);
+            if (!p || !Array.isArray(p.data) || !p.data.length) return null;
+            const valid = p.data.filter(d => d && num(d.ts) !== null);
+            if (!valid.length) return null;
+            const last = valid.reduce((a, b) => (num(b.ts) > num(a.ts) ? b : a));
+            return `${valid.length} remplissages, dernier ${fmtWhen(new Date(num(last.ts)))} (${sacsText(num(last.sacs))})`;
+        }
+
+        function renderDiag() {
+            const last = state.data.length ? state.data[state.data.length - 1] : null;
+            const rows = [];
+            rows.push(['Version', 'v' + APP_VERSION]);
+            rows.push(['Remplissages', `${state.data.length}${last ? ' · dernier : ' + fmtWhen(last.date) + ' (' + sacsText(last.sacs) + ')' : ''}`]);
+            rows.push(['Dernier enregistrement', state.savedAt ? `${fmtWhen(new Date(state.savedAt))} (n° ${state.rev})` : '—']);
+            rows.push(['Copie de sécurité', idbState.ok === true ? `à jour${idbState.lastWrite ? ' (' + fmtWhen(new Date(idbState.lastWrite)) + ')' : ''}` :
+                idbState.ok === false ? `indisponible (${idbState.error || 'erreur'})` : 'vérification…']);
+            rows.push(["Mémoire protégée par l'iPhone", state.persisted === true ? 'oui' : state.persisted === false ? 'non accordée' : 'inconnu']);
+            rows.push(['Ouverte depuis', isStandalone() ? "l'icône de l'écran d'accueil ✔" : 'le navigateur ⚠️']);
+            const sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+            rows.push(['Sans réseau', sw ? 'prêt ✔' : "pas encore (ouvre l'app une fois avec du réseau)"]);
+            OLD_KEYS.forEach(k => {
+                const s = storeSummary(k);
+                if (s) rows.push([`Ancienne sauvegarde (${k.replace('pellet_mobile_final_', '')})`, s + ' · conservée, jamais modifiée']);
+            });
+            const b = storeSummary(BACKUP_KEY);
+            rows.push(["Copie d'avant import", b ? b : 'aucune (aucun remplacement par un fichier)']);
+            let corrupt = null; try { corrupt = localStorage.getItem(CORRUPT_KEY); } catch (e) {}
+            if (corrupt) rows.push(['Données illisibles mises de côté', 'oui (rien n\'a été effacé)']);
+            document.getElementById('diag').innerHTML = rows.map(([k, v]) => `
+                <div><span class="text-[10px] font-black text-ios-secondary uppercase">${escapeHtml(k)}</span><br><span class="font-bold">${escapeHtml(v)}</span></div>`).join('');
+        }
+
+        function renderDataTab() {
+            renderRecoveryCard(recoveryCandidates());
+            const st = document.getElementById('export-status');
+            if (state.lastExport) {
+                const days = Math.floor((Date.now() - state.lastExport) / DAY);
+                st.textContent = `Dernière sauvegarde : ${fmtWhen(new Date(state.lastExport))}${days >= 1 ? ` (il y a ${days} j)` : ''}.`;
+            } else {
+                st.textContent = 'Aucune sauvegarde enregistrée pour l\'instant.';
+            }
+            renderTrash();
+            renderLog();
+            renderDiag();
+        }
+        function refreshDataTab() { if (state.currentTab === 'data') renderDataTab(); }
 
         // --- Rappel de sauvegarde ---
         function updateBackupBanner() {
@@ -1009,10 +1676,50 @@
             el.classList.toggle('flex', show);
         }
 
-        function updateUI() {
+        // ==========================================================
+        // JOURNAL
+        // ==========================================================
+        function renderJournal() {
             const tb = document.getElementById('tbody-mobile');
+            const more = document.getElementById('journal-more');
+            document.getElementById('entry-count').textContent = state.data.length;
+            if (!state.data.length) {
+                tb.innerHTML = '<tr><td colspan="3" class="p-8 text-center text-gray-400"><div class="text-3xl mb-2">📥</div>Ajoute un remplissage, ou restaure une sauvegarde depuis l\'onglet Données.</td></tr>';
+                more.classList.add('hidden');
+                return;
+            }
+            const D = state.data;
+            // Deux saisies très rapprochées : souvent un doublon ou une date restée figée
+            const near = new Set();
+            for (let i = 1; i < D.length; i++) {
+                if (D[i].ts - D[i - 1].ts < NEAR_DUPLICATE_HOURS * 3600000) { near.add(D[i].id); near.add(D[i - 1].id); }
+            }
+            const rows = [...D].reverse();
+            const shown = state.journalAll ? rows : rows.slice(0, JOURNAL_PAGE);
+            tb.innerHTML = shown.map(d => `
+                <tr class="border-b last:border-0">
+                    <td class="p-4 text-xs font-bold"><span class="capitalize">${d.date.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })}</span><br><span class="text-ios-secondary font-normal">${d.date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${near.has(d.id) ? '<br><span class="text-[10px] text-amber-600 font-bold">⚠️ très proche d\'une autre saisie</span>' : ''}</td>
+                    <td class="p-4 text-right font-black text-brand-600 text-lg">+${fmtSacs(d.sacs)}</td>
+                    <td class="p-4 w-12 text-center align-middle">
+                        <button onclick="deleteEntry(${d.id})" class="text-red-400 font-bold text-2xl active:scale-90 transition-transform">×</button>
+                    </td>
+                </tr>`).join('');
+            if (rows.length > JOURNAL_PAGE) {
+                more.textContent = state.journalAll ? `Afficher seulement les ${JOURNAL_PAGE} derniers` : `Afficher les ${rows.length} remplissages`;
+                more.classList.remove('hidden');
+            } else {
+                more.classList.add('hidden');
+            }
+        }
+        window.toggleJournalAll = function() { state.journalAll = !state.journalAll; renderJournal(); };
 
-            // Affichage de la dernière livraison
+        // ==========================================================
+        // MISE À JOUR DE L'ÉCRAN
+        // ==========================================================
+        function updateUI() {
+            renderStock();
+
+            // Dernière livraison
             const displayLD = document.getElementById('last-delivery-display');
             const ld = lastDelivery();
             if (ld) {
@@ -1023,87 +1730,70 @@
                 displayLD.classList.add('hidden');
             }
 
+            document.getElementById('safari-banner').classList.toggle('hidden', !(isIOS() && !isStandalone()));
             updateBackupBanner();
+            renderRecovery();
             renderDeliveries();
             renderPeriods();
+            renderJournal();
+            renderDashboard();
 
+            if (state.currentTab === 'analytics') updateAnalytics();
+            if (state.currentTab === 'data') renderDataTab();
+        }
+
+        function renderDashboard() {
+            const textElement = document.getElementById('kpi-autonomie-texte');
             if (state.data.length === 0) {
                 document.getElementById('last-date-mobile').textContent = "Aucune donnée";
                 document.getElementById('kpi-30d').textContent = "0";
                 document.getElementById('kpi-avg').textContent = "0.0";
-                document.getElementById('kpi-autonomie').textContent = "0";
-                document.getElementById('entry-count').textContent = "0";
-                tb.innerHTML = '<tr><td colspan="3" class="p-8 text-center text-gray-400"><div class="text-3xl mb-2">📥</div>Importez un fichier CSV ou ajoutez un sac pour démarrer.</td></tr>';
-                if (state.currentTab === 'analytics') updateAnalytics();
+                document.getElementById('kpi-autonomie').textContent = "—";
+                textElement.className = "text-xs font-medium mt-1 text-slate-400";
+                textElement.textContent = "Pas encore de données";
                 return;
             }
 
             const now = Date.now();
             const last = state.data[state.data.length - 1];
-            document.getElementById('last-date-mobile').textContent = "Dernier ajout : " + last.date.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+            document.getElementById('last-date-mobile').textContent = `Dernier ajout : ${fmtWhen(last.date)} · ${sacsText(last.sacs)}`;
 
             // Sacs ajoutés pendant les 30 derniers jours (jusqu'à aujourd'hui)
             const vol30 = state.data.reduce((acc, d) => (d.ts > now - 30 * DAY && d.ts <= now) ? acc + d.sacs : acc, 0);
             const daysActive = Math.ceil((now - state.data[0].ts) / DAY);
             const divisor = Math.min(30, Math.max(1, daysActive));
-            const avg = vol30 / divisor; // sacs par jour
-
             document.getElementById('kpi-30d').textContent = fmtSacs(vol30);
-            document.getElementById('kpi-avg').textContent = avg.toFixed(1);
+            document.getElementById('kpi-avg').textContent = (vol30 / divisor).toFixed(1);
 
             // --- AUTONOMIE ---
             const autonomiePrevue = state.stock > 0 ? predictAutonomy(state.stock) : 0;
             const dateEpuisement = new Date();
             if (autonomiePrevue) dateEpuisement.setDate(dateEpuisement.getDate() + autonomiePrevue);
-
-            const textElement = document.getElementById('kpi-autonomie-texte');
-            textElement.className = "text-xs font-medium mt-1 text-slate-400"; // Reset style
-
+            textElement.className = "text-xs font-medium mt-1 text-slate-400";
             if (autonomiePrevue === null) {
                 textElement.textContent = `Pas encore assez de données`;
             } else if (autonomiePrevue === 0) {
                 textElement.textContent = `Stock vide ou insuffisant`;
                 textElement.classList.add('text-red-500', 'font-bold');
             } else if (autonomiePrevue <= 14) {
-                const dateExacte = dateEpuisement.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
-                textElement.textContent = `Jusqu'au ${dateExacte}`;
+                textElement.textContent = `Jusqu'au ${dateEpuisement.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
                 textElement.classList.add('text-amber-500', 'font-bold');
             } else if (autonomiePrevue < 365) {
-                const moisEpuisement = dateEpuisement.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-                textElement.textContent = `Jusqu'en ${moisEpuisement}`;
+                textElement.textContent = `Jusqu'en ${dateEpuisement.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}`;
                 textElement.classList.add('text-brand-500');
             } else {
                 textElement.textContent = `Plus d'un an de stock`;
                 textElement.classList.add('text-brand-500');
             }
-
             document.getElementById('kpi-autonomie').textContent =
                 autonomiePrevue === null ? "—" : (autonomiePrevue >= 365 ? "> 365" : autonomiePrevue);
-
-            document.getElementById('entry-count').textContent = state.data.length;
-
-            // Journal complet
-            tb.innerHTML = '';
-            [...state.data].reverse().forEach(d => {
-                tb.insertAdjacentHTML('beforeend', `
-                    <tr class="border-b last:border-0 hover:bg-slate-50 transition-colors">
-                        <td class="p-4 text-xs font-bold capitalize">${d.date.toLocaleDateString('fr-FR', {weekday:'short', day:'2-digit', month:'short', year:'numeric'})}<br><span class="text-ios-secondary font-normal">${d.date.toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'})}</span></td>
-                        <td class="p-4 text-right font-black text-brand-600 text-lg">+${d.sacs}</td>
-                        <td class="p-4 w-12 text-center align-middle">
-                            <button onclick="deleteEntry(${d.id})" class="text-red-400 font-bold text-2xl active:scale-90 transition-transform">×</button>
-                        </td>
-                    </tr>
-                `);
-            });
-
-            if (state.currentTab === 'analytics') updateAnalytics();
         }
 
         function updateAnalytics() {
             const gY = document.getElementById('year-grid-mobile');
             if (state.data.length === 0) {
                 gY.innerHTML = '<p class="text-xs text-gray-400 col-span-2">Aucune donnée</p>';
-                renderCosts({}, null);
+                renderCosts({}, null, {});
                 return;
             }
 
@@ -1121,17 +1811,16 @@
             const est = seasonNormalEstimates(sv);
             const comparable = s => est[s] ? est[s].normal : sv[s];
 
-            gY.innerHTML = '';
-            seasons.forEach(s => {
+            gY.innerHTML = seasons.map(s => {
                 const note = s === curS ? 'en cours' : (s === firstS && firstPartial ? 'incomplète' : '');
-                gY.insertAdjacentHTML('beforeend', `
+                const lab = est[s] ? estimateLabels(est[s]) : null;
+                return `
                     <div class="bg-ios-bg p-3 rounded-xl border border-gray-100 flex flex-col justify-center items-center text-center">
                         <span class="text-[10px] font-black text-ios-secondary block uppercase tracking-tighter">${seasonLabel(s)}${note ? ' · ' + note : ''}</span>
                         <span class="font-black text-slate-800 text-lg">${fmtSacs(sv[s])} <small class="text-[10px] font-normal text-gray-500">sacs</small></span>
-                        ${est[s] ? `<span class="text-[10px] font-bold text-gray-500 leading-tight">≈ ${Math.round(est[s].normal)} en temps normal<br>(${est[s].days} j d'absence ou de trou)</span>` : ''}
-                    </div>
-                `);
-            });
+                        ${lab ? `<span class="text-[10px] font-bold text-gray-500 leading-tight">≈ ${Math.round(est[s].normal)} ${lab.what}<br>(${lab.days})</span>` : ''}
+                    </div>`;
+            }).join('');
 
             const compareSelect = document.getElementById('pace-compare-select');
             const currentSelection = compareSelect.value;
@@ -1143,54 +1832,64 @@
                 compareSelect.value = currentSelection;
             }
 
-            // Records : la saison en cours et une première saison incomplète ne peuvent pas être "la plus économe"
-            // Les saisons avec une absence sont classées sur leur estimation "en temps normal" (≈)
-            let maxS = null, minS = null;
+            // Records : en réel (sacs vraiment mis dans la chaudière)
+            // et à conditions égales (absences et trous remplacés par la conso habituelle)
+            const eligibleMin = s => s !== curS && !(s === firstS && firstPartial) && sv[s] > 0;
+            let maxR = null, minR = null, maxE = null, minE = null;
             seasons.forEach(s => {
-                if (maxS === null || comparable(s) > comparable(maxS)) maxS = s;
-                const elig = s !== curS && !(s === firstS && firstPartial) && sv[s] > 0;
-                if (elig && (minS === null || comparable(s) < comparable(minS))) minS = s;
+                if (maxR === null || sv[s] > sv[maxR]) maxR = s;
+                if (maxE === null || comparable(s) > comparable(maxE)) maxE = s;
+                if (eligibleMin(s)) {
+                    if (minR === null || sv[s] < sv[minR]) minR = s;
+                    if (minE === null || comparable(s) < comparable(minE)) minE = s;
+                }
             });
-            const recordVal = s => est[s] ? `≈ ${Math.round(est[s].normal)} sacs (en temps normal)` : `${fmtSacs(sv[s])} sacs`;
-            document.getElementById('ext-max-year').textContent = seasonLabel(maxS);
-            document.getElementById('ext-max-year-val').textContent = recordVal(maxS);
-            document.getElementById('ext-min-year').textContent = minS === null ? "N/A" : seasonLabel(minS);
-            document.getElementById('ext-min-year-val').textContent = minS === null ? "Insuffisant" : recordVal(minS);
+            const hasEst = Object.keys(est).length > 0;
+            const valE = s => est[s] ? `≈ ${Math.round(est[s].normal)}` : fmtSacs(sv[s]);
+            document.getElementById('ext-max-year').textContent = seasonLabel(maxR);
+            const partialNote = (maxR === firstS && firstPartial) ? ' (saison incomplète)' : '';
+            document.getElementById('ext-max-year-val').textContent = `${fmtSacs(sv[maxR])} sacs${hasEst ? ' · réel' : ''}${partialNote}`;
+            document.getElementById('ext-max-year-alt').textContent = hasEst ? `À conditions égales : ${seasonLabel(maxE)} · ${valE(maxE)} sacs` : '';
+            document.getElementById('ext-min-year').textContent = minR === null ? "N/A" : seasonLabel(minR);
+            document.getElementById('ext-min-year-val').textContent = minR === null ? "Insuffisant" : `${fmtSacs(sv[minR])} sacs${hasEst ? ' · réel' : ''}`;
+            document.getElementById('ext-min-year-alt').textContent = (hasEst && minE !== null) ? `À conditions égales : ${seasonLabel(minE)} · ${valE(minE)} sacs` : '';
 
             const monthMap = {};
-            state.data.forEach(d => { const k = `${d.date.getFullYear()}-${d.date.getMonth()}`; monthMap[k] = (monthMap[k]||0) + d.sacs; });
+            state.data.forEach(d => { const k = `${d.date.getFullYear()}-${d.date.getMonth()}`; monthMap[k] = (monthMap[k] || 0) + d.sacs; });
             let maxMS = 0, maxM = "";
-            for(const [k, s] of Object.entries(monthMap)) { if(s > maxMS) { maxMS = s; maxM = k; } }
-            if(maxM) {
+            for (const [k, s] of Object.entries(monthMap)) { if (s > maxMS) { maxMS = s; maxM = k; } }
+            if (maxM) {
                 const p = maxM.split('-');
                 document.getElementById('ext-max-month').textContent = `${MONTHS_FULL[p[1]]} ${p[0]}`;
                 document.getElementById('ext-max-month-val').textContent = `${fmtSacs(maxMS)} sacs ajoutés`;
             }
 
-            let totDiff = 0, count = 0;
-            for(let i=1; i<state.data.length; i++) {
-                const diff = state.data[i].ts - state.data[i-1].ts;
-                const a = state.data[i-1].ts, b = state.data[i].ts;
-                const inGap = state.periods.some(p => p.start < b && p.end > a); // absences exclues
-                if(diff > 3600000 && !inGap) { totDiff += diff; count++; }
+            // Rythme en hiver (novembre → février) : médiane des écarts entre 2 remplissages,
+            // absences exclues (les longs écarts d'été ne faussent plus le chiffre)
+            const intervals = [];
+            const D = state.data;
+            for (let i = 1; i < D.length; i++) {
+                const a = D[i - 1].ts, b = D[i].ts;
+                if (b - a <= 3600000) continue;
+                const m = new Date(a).getMonth();
+                if (!(m === 10 || m === 11 || m === 0 || m === 1)) continue;
+                if (state.periods.some(p => p.start < b && p.end > a)) continue;
+                intervals.push((b - a) / DAY);
             }
-            if(count > 0) {
-                const avgD = totDiff / count;
-                document.getElementById('ext-avg-delay').textContent = `${Math.floor(avgD/DAY)}j ${Math.floor((avgD%DAY)/3600000)}h`;
-            }
+            document.getElementById('ext-avg-delay').textContent = intervals.length ? `tous les ${median(intervals).toFixed(1).replace('.', ',')} j` : '--';
 
-            renderCosts(sv, curS);
+            renderCosts(sv, curS, est);
             renderCharts();
         }
 
         window.toggleSeason = function(label, index) {
             const chart = state.charts.yoy;
-            if(!chart) return;
+            if (!chart) return;
             if (state.hiddenSeasons.has(label)) state.hiddenSeasons.delete(label);
             else state.hiddenSeasons.add(label);
             chart.setDatasetVisibility(index, !state.hiddenSeasons.has(label));
             chart.update();
-        }
+        };
 
         // Sacs ajoutés par mois d'une saison, dans l'ordre septembre → août
         function seasonMonthly(sy) {
@@ -1200,7 +1899,7 @@
         }
 
         window.updatePaceChart = function() {
-            if (state.data.length === 0) return;
+            if (state.data.length === 0 || typeof Chart === 'undefined') return;
 
             const today = new Date();
             const curS = seasonOf(today);
@@ -1223,8 +1922,8 @@
             document.getElementById('pace-ytd-summary').innerHTML = `Depuis septembre : <span class="text-brand-600 font-black text-base">${fmtSacs(ytdCurrent)} sacs</span> <span class="text-[10px] text-slate-500 font-bold uppercase ml-1">(habituellement à cette date : ${ytdTypical})</span>`;
 
             const datasets = [
-                { label:`Saison en cours (${seasonLabel(curS)})`, data:curCum, borderColor:'#d97706', fill:true, backgroundColor:'rgba(217,119,6,0.1)', tension:0.3, borderWidth:3 },
-                { label:'Saison habituelle', data:typCum, borderColor:'#94a3b8', borderDash:[5,5], tension:0.3, pointRadius:0, borderWidth:2 }
+                { label: `Saison en cours (${seasonLabel(curS)})`, data: curCum, borderColor: '#d97706', fill: true, backgroundColor: 'rgba(217,119,6,0.1)', tension: 0.3, borderWidth: 3 },
+                { label: 'Saison habituelle', data: typCum, borderColor: '#94a3b8', borderDash: [5, 5], tension: 0.3, pointRadius: 0, borderWidth: 2 }
             ];
 
             const compareSelect = document.getElementById('pace-compare-select');
@@ -1234,13 +1933,13 @@
                 let rComp = 0;
                 const compCum = seasonMonthly(sy).map(v => (rComp += v));
                 datasets.push({
-                    label:`Saison ${seasonLabel(sy)}`, data:compCum, borderColor:'#3b82f6',
-                    fill:false, tension:0.3, borderWidth:2, pointRadius:2
+                    label: `Saison ${seasonLabel(sy)}`, data: compCum, borderColor: '#3b82f6',
+                    fill: false, tension: 0.3, borderWidth: 2, pointRadius: 2
                 });
             }
 
             const ctxP = document.getElementById('chart-pace-mobile').getContext('2d');
-            if(state.charts.pace) state.charts.pace.destroy();
+            if (state.charts.pace) state.charts.pace.destroy();
             state.charts.pace = new Chart(ctxP, {
                 type: 'line',
                 data: { labels: SEASON_LABELS, datasets: datasets },
@@ -1250,10 +1949,11 @@
                     scales: { x: { grid: { display: false } } }
                 }
             });
-        }
+        };
 
         function renderCharts() {
-            if (state.data.length === 0) return;
+            // Outil des graphiques pas encore chargé (première ouverture sans réseau) : on n'affiche que les chiffres
+            if (state.data.length === 0 || typeof Chart === 'undefined') return;
 
             // Évolution historique mois par mois
             const mm = new Map();
@@ -1261,19 +1961,19 @@
             const maxDate = state.data[state.data.length - 1].date;
             let cY = minDate.getFullYear(), cM = minDate.getMonth();
 
-            while(cY < maxDate.getFullYear() || (cY === maxDate.getFullYear() && cM <= maxDate.getMonth())) {
-                const k = `${cY}-${String(cM).padStart(2,'0')}`;
+            while (cY < maxDate.getFullYear() || (cY === maxDate.getFullYear() && cM <= maxDate.getMonth())) {
+                const k = `${cY}-${String(cM).padStart(2, '0')}`;
                 mm.set(k, { label: `${MONTHS[cM]} ${cY}`, total: 0 });
-                cM++; if(cM>11){cM=0; cY++;}
+                cM++; if (cM > 11) { cM = 0; cY++; }
             }
             state.data.forEach(d => {
-                const k = `${d.date.getFullYear()}-${String(d.date.getMonth()).padStart(2,'0')}`;
-                if(mm.has(k)) mm.get(k).total += d.sacs;
+                const k = `${d.date.getFullYear()}-${String(d.date.getMonth()).padStart(2, '0')}`;
+                if (mm.has(k)) mm.get(k).total += d.sacs;
             });
             const hData = Array.from(mm.values());
 
             const ctxH = document.getElementById('chart-hist-mobile').getContext('2d');
-            if(state.charts.history) state.charts.history.destroy();
+            if (state.charts.history) state.charts.history.destroy();
             state.charts.history = new Chart(ctxH, {
                 type: 'line',
                 data: { labels: hData.map(d => d.label), datasets: [{ data: hData.map(d => d.total), borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.05)', fill: true, tension: 0.3, pointRadius: 2 }] },
@@ -1303,7 +2003,7 @@
             });
 
             const ctxY = document.getElementById('chart-yoy-mobile').getContext('2d');
-            if(state.charts.yoy) state.charts.yoy.destroy();
+            if (state.charts.yoy) state.charts.yoy.destroy();
             state.charts.yoy = new Chart(ctxY, {
                 type: 'line',
                 data: { labels: SEASON_LABELS, datasets: dsYoY },
@@ -1319,15 +2019,20 @@
             document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
             document.getElementById('tab-' + t).classList.add('active');
             document.getElementById('nav-' + t).classList.add('active');
+            window.scrollTo(0, 0);
             updateUI();
         }
 
+        // ==========================================================
+        // AJOUT / SUPPRESSION D'UN REMPLISSAGE
+        // ==========================================================
         function addNewEntry() {
             if (!dateEdited) refreshDate(); // date toujours à jour si tu ne l'as pas changée
             const dStr = document.getElementById('add-date').value;
             const s = parseFloat(document.getElementById('add-sacs').value);
-            if (!dStr || isNaN(s)) { alert("Veuillez choisir un nombre de sacs et vérifier la date !"); return; }
-            const d = new Date(dStr);
+            if (isNaN(s) || s <= 0) { alert("Choisis d'abord le nombre de sacs (1 à 6, ou « Autre… »)."); return; }
+            const d = dStr ? new Date(dStr) : null;
+            if (!d || isNaN(d.getTime())) { alert("La date est vide. Touche « Revenir à maintenant » ou choisis une date."); return; }
             const now = Date.now();
 
             if (d.getTime() - now > 3600000) {
@@ -1335,29 +2040,48 @@
                 return;
             }
 
-            // Remplissage d'aujourd'hui : retiré du stock. Plus ancien : on te demande.
+            // Date différente de maintenant : on te la montre avant d'enregistrer
+            if (Math.abs(now - d.getTime()) > DATE_CONFIRM_MIN * 60000) {
+                if (!confirm(`Ce remplissage sera enregistré le ${fmtWhen(d)}, et non maintenant.\n\nOK : enregistrer à cette date\nAnnuler : ne rien ajouter (la date revient à maintenant)`)) {
+                    resetDateToNow();
+                    return;
+                }
+            }
+
+            // Remplissage de plus de 24 h : retiré du stock seulement si tu le dis
             let deduct = true;
             if (now - d.getTime() > DAY) {
-                const when = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-                deduct = confirm(`Ce remplissage est daté du ${when}.\n\nRetirer aussi ces ${s} sacs du stock ?\n\nOK : oui, retirer du stock\nAnnuler : non, simple ajout à l'historique`);
+                deduct = confirm(`Retirer aussi ces ${sacsText(s)} du stock ?\n\nOK : oui, retirer du stock\nAnnuler : non, simple ajout à l'historique`);
             }
 
             const before = state.stock;
             const ded = deduct ? Math.min(s, Math.max(0, state.stock)) : 0;
             state.stock = before - ded;
-            state.data.push(makeEntry(d.getTime(), s, ded));
+            const entry = makeEntry(d.getTime(), s, ded);
+            state.data.push(entry);
             state.data.sort((a, b) => a.ts - b.ts);
-            document.getElementById('stock-mobile').value = state.stock;
 
-            save();
+            const stockText = ded > 0 ? `${fmtSacs(before)} → ${fmtSacs(state.stock)}` : `inchangé (${fmtSacs(state.stock)})`;
+            save(`Ajout : ${sacsText(s)} le ${fmtWhen(d)} · stock ${stockText}`);
             dateEdited = false;
             refreshDate();
-            document.getElementById('add-sacs').selectedIndex = 0;
+            renderDateStatus();
+            pickSacs(null);
             updateUI();
 
-            alert(ded > 0
-                ? `✅ Remplissage ajouté.\nStock : ${fmtSacs(before)} → ${fmtSacs(state.stock)} sacs.`
-                : `✅ Remplissage ajouté.\nStock inchangé : ${fmtSacs(state.stock)} sacs.`);
+            showToast(`✅ ${sacsText(s)} · ${fmtWhen(d)}<br><span class="font-normal text-slate-300">Stock : ${stockText}</span>`, {
+                undo: () => undoAdd(entry.id)
+            });
+        }
+
+        function undoAdd(id) {
+            const e = state.data.find(d => d.id === id);
+            if (!e) return;
+            state.data = state.data.filter(d => d.id !== id);
+            if (e.ded > 0) state.stock += e.ded;
+            save(`Ajout annulé : ${sacsText(e.sacs)} du ${fmtWhen(e.date)}`);
+            updateUI();
+            showToast('↩️ Ajout annulé.');
         }
 
         function deleteEntry(id) {
@@ -1365,186 +2089,219 @@
             if (!item) return;
 
             const giveBack = item.ded > 0 ? `\n\nLes ${fmtSacs(item.ded)} sacs retirés du stock y seront remis.` : '';
-            if (!confirm(`Supprimer définitivement ce remplissage de ${fmtSacs(item.sacs)} sacs ?${giveBack}`)) return;
+            if (!confirm(`Supprimer ce remplissage de ${sacsText(item.sacs)} du ${fmtWhen(item.date)} ?${giveBack}\n\n(Il restera récupérable dans l'onglet Données.)`)) return;
 
+            const before = state.stock;
+            let givenBack = 0;
             if (item.ded > 0) {
-                state.stock += item.ded;
+                givenBack = item.ded;
             } else if (item.ded === undefined && Date.now() >= item.ts && Date.now() - item.ts < 3 * DAY) {
                 // Saisie faite avec une ancienne version : on ne sait pas si elle avait été retirée du stock
-                if (confirm(`Remettre ces ${fmtSacs(item.sacs)} sacs dans le stock ?\n(${fmtSacs(state.stock)} → ${fmtSacs(state.stock + item.sacs)})`)) {
-                    state.stock += item.sacs;
+                if (confirm(`Remettre ces ${sacsText(item.sacs)} dans le stock ?\n(${fmtSacs(state.stock)} → ${fmtSacs(state.stock + item.sacs)})`)) {
+                    givenBack = item.sacs;
                 }
             }
-
+            state.stock += givenBack;
             state.data = state.data.filter(d => d.id !== id);
-            document.getElementById('stock-mobile').value = state.stock;
-            save(); updateUI();
+
+            // Corbeille : on garde le remplissage supprimé (et il ne sera pas re-proposé comme "retrouvé")
+            state.trash.push({ ts: item.ts, sacs: item.sacs, ded: givenBack, deletedAt: Date.now() });
+            if (state.trash.length > TRASH_MAX) state.trash = state.trash.slice(-TRASH_MAX);
+            const k = entryKey(item);
+            if (!state.dismissedRecoveries.includes(k)) state.dismissedRecoveries.push(k);
+            if (state.dismissedRecoveries.length > DISMISSED_MAX) state.dismissedRecoveries = state.dismissedRecoveries.slice(-DISMISSED_MAX);
+
+            save(`Suppression : ${sacsText(item.sacs)} du ${fmtWhen(item.date)}${givenBack ? ` · stock ${fmtSacs(before)} → ${fmtSacs(state.stock)}` : ''}`);
+            updateUI();
+            const trashIndex = state.trash.length - 1;
+            showToast(`🗑️ Remplissage du ${fmtWhen(item.date)} supprimé.`, { undo: () => restoreFromTrash(trashIndex, true) });
         }
 
-        // --- IMPORTATION (avec confirmation et copie de secours) ---
+        // ==========================================================
+        // RESTAURATION DEPUIS UN FICHIER CSV
+        // Par défaut : on AJOUTE ce qui manque (rien n'est effacé).
+        // Remplacer toutes les données : seulement après une 2e confirmation, avec copie de secours.
+        // ==========================================================
         function handleImport(input) {
-            const f = input.files[0]; if(!f) return;
+            const f = input.files[0]; if (!f) return;
+            const fileName = f.name || 'fichier';
             const r = new FileReader();
             r.onload = e => {
-                const text = e.target.result;
-                const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
-                const parsed = [];
-                const parsedDeliveries = [];
-                let dIdx = -1, qIdx = -1, sIdx = -1, ldIdx = -1, lqIdx = -1;
-                let vdIdx = -1, vqIdx = -1, vpIdx = -1, vhIdx = -1; // historique des livraisons (v28)
-                let pbIdx = -1, pfIdx = -1, ptIdx = -1, tnIdx = -1; // absences / trous (v29)
-                const parsedPeriods = [], parsedDismissed = [];
-
-                // Séparateur du fichier : ";" (Excel français), tabulation ou ","
-                // (évite de couper un "1,5" en deux dans un fichier séparé par des ";")
-                const sample = lines.slice(0, 10).join('\n');
-                const sep = sample.includes(';') ? ';' : (sample.includes('\t') ? '\\t' : ',');
-                const splitRe = new RegExp('[' + sep + '](?=(?:(?:[^"]*"){2})*[^"]*$)');
-                const splitLine = l => l.split(splitRe).map(c => c.replace(/"/g, ''));
-
-                // Identification des colonnes
-                for (let i = 0; i < Math.min(10, lines.length); i++) {
-                    const cols = splitLine(lines[i]);
-                    const low = cols.map(c => c.trim().toLowerCase().replace(/^\uFEFF/, ''));
-                    const pd = low.findIndex(c => c.includes('date') || c.includes('horodatage'));
-                    const pq = low.findIndex(c => c.includes('quantit') || c.includes('sac') || c === 'qte');
-                    const ps = low.findIndex(c => c === 'stock' || c === 'stock_actuel');
-                    const pld = low.findIndex(c => c.includes('datelivraison') || c.includes('date_livraison'));
-                    const plq = low.findIndex(c => c.includes('quantitelivraison') || c.includes('quantite_livraison'));
-
-                    if (pd !== -1 && pq !== -1) {
-                        dIdx = pd; qIdx = pq;
-                        if (ps !== -1) sIdx = ps;
-                        if (pld !== -1) ldIdx = pld;
-                        if (plq !== -1) lqIdx = plq;
-                        vdIdx = low.indexOf('livraison_date');
-                        vqIdx = low.indexOf('livraison_sacs');
-                        vpIdx = low.indexOf('livraison_prix');
-                        vhIdx = low.indexOf('livraison_historique');
-                        pbIdx = low.indexOf('periode_debut');
-                        pfIdx = low.indexOf('periode_fin');
-                        ptIdx = low.indexOf('periode_type');
-                        tnIdx = low.indexOf('trou_normal');
-                        break;
-                    }
-                }
-                if (dIdx === -1) { dIdx = 0; qIdx = 1; }
-
-                let importedStock = null;
-                let impLdDate = null;
-                let impLdQty = null;
-
-                lines.forEach((l) => {
-                    const cols = splitLine(l);
-                    if (cols.length > Math.max(dIdx, qIdx)) {
-                        const rd = cols[dIdx], rq = cols[qIdx];
-                        const val = parseFloat(rq.replace(',', '.').replace(/[^0-9.-]/g, ''));
-                        const dobj = parseDateRobust(rd);
-                        if (dobj && !isNaN(dobj.getTime()) && !isNaN(val) && val > 0) {
-                            parsed.push(makeEntry(dobj.getTime(), val, undefined));
-                        }
-                    }
-
-                    // Historique des livraisons (une livraison par ligne, colonnes à droite)
-                    if (vdIdx !== -1 && vqIdx !== -1 && cols.length > Math.max(vdIdx, vqIdx)) {
-                        const dd = parseDateRobust(cols[vdIdx]);
-                        const qq = parseInt(cols[vqIdx], 10);
-                        if (dd && !isNaN(dd.getTime()) && !isNaN(qq) && qq > 0) {
-                            const pp = vpIdx !== -1 && cols.length > vpIdx ? parseNumber(cols[vpIdx]) : NaN;
-                            const hh = vhIdx !== -1 && cols.length > vhIdx && cols[vhIdx].trim().toLowerCase() === 'oui';
-                            parsedDeliveries.push(makeDelivery(dd.getTime(), qq, isNaN(pp) ? null : pp, hh));
-                        }
-                    }
-
-                    // Absences / trous
-                    if (pbIdx !== -1 && pfIdx !== -1 && cols.length > Math.max(pbIdx, pfIdx)) {
-                        const ps = parseDateRobust(cols[pbIdx]), pe = parseDateRobust(cols[pfIdx]);
-                        if (ps && pe && !isNaN(ps.getTime()) && !isNaN(pe.getTime()) && pe > ps) {
-                            const kind = ptIdx !== -1 && cols.length > ptIdx ? cols[ptIdx].trim() : 'inconnu';
-                            parsedPeriods.push(makePeriod(ps.getTime(), pe.getTime(), kind));
-                        }
-                    }
-                    if (tnIdx !== -1 && cols.length > tnIdx) {
-                        const tn = parseDateRobust(cols[tnIdx]);
-                        if (tn && !isNaN(tn.getTime())) parsedDismissed.push(tn.getTime());
-                    }
-
-                    // On capte les infos de stock à la toute première ligne valide
-                    if (importedStock === null && sIdx !== -1 && cols.length > sIdx && cols[sIdx].trim() !== '') {
-                        const parsedStk = parseInt(cols[sIdx].trim());
-                        if (!isNaN(parsedStk)) importedStock = parsedStk;
-                    }
-                    if (impLdDate === null && ldIdx !== -1 && cols.length > ldIdx && cols[ldIdx].trim() !== '') {
-                        const dObj = new Date(cols[ldIdx].trim());
-                        if (!isNaN(dObj.getTime())) impLdDate = dObj.getTime();
-                    }
-                    if (impLdQty === null && lqIdx !== -1 && cols.length > lqIdx && cols[lqIdx].trim() !== '') {
-                        const parsedLq = parseInt(cols[lqIdx].trim());
-                        if (!isNaN(parsedLq)) impLdQty = parsedLq;
-                    }
-                });
-
-                if(parsed.length > 0) {
-                    if (state.data.length > 0) {
-                        const ok = confirm(`Remplacer tes ${state.data.length} saisies actuelles par les ${parsed.length} du fichier ?\n\nUne copie de secours de tes données actuelles sera gardée sur l'iPhone.`);
-                        if (!ok) { input.value = ''; return; }
-                        try { localStorage.setItem(BACKUP_KEY, JSON.stringify(payload())); } catch (err) {}
-                    }
-
-                    state.data = parsed.sort((a,b) => a.ts - b.ts);
-
-                    if (importedStock !== null && !isNaN(importedStock)) state.stock = importedStock;
-                    if (parsedDeliveries.length > 0) {
-                        state.deliveries = parsedDeliveries;
-                    } else if (impLdDate !== null && impLdQty !== null) {
-                        // Fichier d'une ancienne version : seule la dernière livraison y figure
-                        const already = state.deliveries.some(d => Math.abs(d.ts - impLdDate) < DAY && d.qty === impLdQty);
-                        if (!already) state.deliveries.push(makeDelivery(impLdDate, impLdQty, null, false));
-                    }
-                    // Absences : reprises du fichier s'il en contient (sinon on garde celles déjà notées)
-                    if (pbIdx !== -1) {
-                        state.periods = parsedPeriods;
-                        state.dismissedGaps = parsedDismissed;
-                    }
-
-                    document.getElementById('stock-mobile').value = state.stock;
-                    save(); updateUI();
-                    alert(`✅ Import réussi : ${parsed.length} lignes chargées.\nStock et livraisons restaurés.`);
-                } else {
-                    alert("❌ Erreur : Aucune donnée lisible. Vérifiez le format.");
-                }
+                try { processImport(String(e.target.result), fileName); }
+                catch (err) { alert('❌ Import impossible : ' + errText(err)); }
                 input.value = '';
             };
+            r.onerror = () => { alert('❌ Impossible de lire ce fichier.'); input.value = ''; };
             r.readAsText(f);
         }
 
-        function payload() {
-            const ld = lastDelivery();
-            return {
-                data: state.data.map(d => ({ ts: d.ts, sacs: d.sacs, ded: d.ded })),
-                stock: state.stock,
-                deliveries: state.deliveries.map(d => ({ ts: d.ts, qty: d.qty, price: d.price, hist: d.hist })),
-                // gardés pour que les anciennes versions retrouvent la dernière livraison
-                lastDeliveryDate: ld ? ld.ts : null,
-                lastDeliveryQty: ld ? ld.qty : null,
-                lastExport: state.lastExport,
-                periods: state.periods.map(p => ({ start: p.start, end: p.end, kind: p.kind })),
-                dismissedGaps: state.dismissedGaps
-            };
-        }
+        function parseCsv(text) {
+            const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n').filter(l => l.trim().length > 0);
+            const res = { entries: [], deliveries: [], periods: [], dismissed: [], stock: null, ldDate: null, ldQty: null, hasPeriodCols: false };
+            let dIdx = -1, qIdx = -1, sIdx = -1, ldIdx = -1, lqIdx = -1;
+            let vdIdx = -1, vqIdx = -1, vpIdx = -1, vhIdx = -1; // historique des livraisons (v28+)
+            let pbIdx = -1, pfIdx = -1, ptIdx = -1, tnIdx = -1; // absences / trous (v29+)
 
-        function save() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload()));
-            } catch (e) {
-                alert("⚠️ Impossible d'enregistrer sur cet appareil. Fais une sauvegarde 💾 tout de suite.");
+            // Séparateur du fichier : ";" (Excel français), tabulation ou ","
+            // (évite de couper un "1,5" en deux dans un fichier séparé par des ";")
+            const sample = lines.slice(0, 10).join('\n');
+            const sep = sample.includes(';') ? ';' : (sample.includes('\t') ? '\\t' : ',');
+            const splitRe = new RegExp('[' + sep + '](?=(?:(?:[^"]*"){2})*[^"]*$)');
+            const splitLine = l => l.split(splitRe).map(c => c.replace(/"/g, ''));
+
+            // Identification des colonnes
+            for (let i = 0; i < Math.min(10, lines.length); i++) {
+                const low = splitLine(lines[i]).map(c => c.trim().toLowerCase().replace(/^\uFEFF/, ''));
+                const pd = low.findIndex(c => c.includes('date') || c.includes('horodatage'));
+                const pq = low.findIndex(c => c.includes('quantit') || c.includes('sac') || c === 'qte');
+                if (pd !== -1 && pq !== -1) {
+                    dIdx = pd; qIdx = pq;
+                    sIdx = low.findIndex(c => c === 'stock' || c === 'stock_actuel');
+                    ldIdx = low.findIndex(c => c.includes('datelivraison') || c.includes('date_livraison'));
+                    lqIdx = low.findIndex(c => c.includes('quantitelivraison') || c.includes('quantite_livraison'));
+                    vdIdx = low.indexOf('livraison_date');
+                    vqIdx = low.indexOf('livraison_sacs');
+                    vpIdx = low.indexOf('livraison_prix');
+                    vhIdx = low.indexOf('livraison_historique');
+                    pbIdx = low.indexOf('periode_debut');
+                    pfIdx = low.indexOf('periode_fin');
+                    ptIdx = low.indexOf('periode_type');
+                    tnIdx = low.indexOf('trou_normal');
+                    break;
+                }
             }
+            if (dIdx === -1) { dIdx = 0; qIdx = 1; }
+            res.hasPeriodCols = pbIdx !== -1;
+
+            lines.forEach(l => {
+                const cols = splitLine(l);
+                if (cols.length > Math.max(dIdx, qIdx)) {
+                    const val = parseFloat(String(cols[qIdx]).replace(',', '.').replace(/[^0-9.-]/g, ''));
+                    const dobj = parseDateRobust(cols[dIdx]);
+                    if (dobj && !isNaN(dobj.getTime()) && !isNaN(val) && val > 0) res.entries.push({ ts: dobj.getTime(), sacs: val });
+                }
+                if (vdIdx !== -1 && vqIdx !== -1 && cols.length > Math.max(vdIdx, vqIdx)) {
+                    const dd = parseDateRobust(cols[vdIdx]);
+                    const qq = parseInt(cols[vqIdx], 10);
+                    if (dd && !isNaN(dd.getTime()) && !isNaN(qq) && qq > 0) {
+                        const pp = vpIdx !== -1 && cols.length > vpIdx ? parseNumber(cols[vpIdx]) : NaN;
+                        const hh = vhIdx !== -1 && cols.length > vhIdx && cols[vhIdx].trim().toLowerCase() === 'oui';
+                        res.deliveries.push(makeDelivery(dd.getTime(), qq, isNaN(pp) ? null : pp, hh));
+                    }
+                }
+                if (pbIdx !== -1 && pfIdx !== -1 && cols.length > Math.max(pbIdx, pfIdx)) {
+                    const ps = parseDateRobust(cols[pbIdx]), pe = parseDateRobust(cols[pfIdx]);
+                    if (ps && pe && !isNaN(ps.getTime()) && !isNaN(pe.getTime()) && pe > ps) {
+                        const kind = ptIdx !== -1 && cols.length > ptIdx ? cols[ptIdx].trim() : 'inconnu';
+                        res.periods.push(makePeriod(ps.getTime(), pe.getTime(), kind));
+                    }
+                }
+                if (tnIdx !== -1 && cols.length > tnIdx) {
+                    const tn = parseDateRobust(cols[tnIdx]);
+                    if (tn && !isNaN(tn.getTime())) res.dismissed.push(tn.getTime());
+                }
+                if (res.stock === null && sIdx !== -1 && cols.length > sIdx && cols[sIdx].trim() !== '') {
+                    const v = parseNumber(cols[sIdx]);
+                    if (!isNaN(v)) res.stock = v;
+                }
+                if (res.ldDate === null && ldIdx !== -1 && cols.length > ldIdx && cols[ldIdx].trim() !== '') {
+                    const dObj = new Date(cols[ldIdx].trim());
+                    if (!isNaN(dObj.getTime())) res.ldDate = dObj.getTime();
+                }
+                if (res.ldQty === null && lqIdx !== -1 && cols.length > lqIdx && cols[lqIdx].trim() !== '') {
+                    const v = parseInt(cols[lqIdx].trim(), 10);
+                    if (!isNaN(v)) res.ldQty = v;
+                }
+            });
+            res.entries.sort((a, b) => a.ts - b.ts);
+            return res;
         }
 
-        function markExported() {
+        function processImport(text, fileName) {
+            const f = parseCsv(text);
+            if (!f.entries.length) {
+                alert("❌ Aucun remplissage lisible dans ce fichier. Vérifie que c'est bien une sauvegarde PelletsApp (fichier CSV).");
+                return;
+            }
+            if (!state.data.length) { replaceWith(f, fileName, false); return; }
+
+            const cur = new Set(state.data.map(entryKey));
+            const missing = f.entries.filter(e => !cur.has(entryKey(e)));
+            const inFile = new Set(f.entries.map(entryKey));
+            const notInFile = state.data.filter(e => !inFile.has(entryKey(e)));
+            const span = `du ${fmtDate(f.entries[0].ts)} au ${fmtDate(f.entries[f.entries.length - 1].ts)}`;
+
+            const msg1 = `Le fichier « ${fileName} » contient ${f.entries.length} remplissages (${span}).\n\n` +
+                (missing.length ? `${missing.length} ne sont pas encore dans l'app.` : `Ils sont tous déjà dans l'app.`) +
+                `\n\nOK : ajouter ce qui manque (rien n'est effacé)\nAnnuler : voir l'autre choix`;
+            if (confirm(msg1)) { mergeFrom(f, missing, fileName); return; }
+
+            const newest = notInFile.length ? notInFile.reduce((a, b) => (b.ts > a.ts ? b : a)) : null;
+            const msg2 = `Remplacer TOUTES tes données par ce fichier ?\n\n` +
+                (newest ? `⚠️ ${notInFile.length} remplissage(s) de l'app ne sont pas dans le fichier et seraient effacés (le plus récent : ${fmtWhen(newest.date)}).\n\n` : '') +
+                `Une copie de tes données actuelles est gardée : ce qui serait effacé restera récupérable dans l'onglet Données.\n\nOK : remplacer\nAnnuler : ne rien faire`;
+            if (!confirm(msg2)) return;
+            replaceWith(f, fileName, true);
+        }
+
+        function addLastDeliveryFromOldFile(f) {
+            if (f.ldDate === null || f.ldQty === null) return 0;
+            const already = state.deliveries.some(d => Math.abs(d.ts - f.ldDate) < DAY && d.qty === f.ldQty);
+            if (already) return 0;
+            state.deliveries.push(makeDelivery(f.ldDate, f.ldQty, null, false));
+            return 1;
+        }
+
+        function mergeFrom(f, missing, fileName) {
+            missing.forEach(e => state.data.push(makeEntry(e.ts, e.sacs, 0)));
+            state.data.sort((a, b) => a.ts - b.ts);
+            // Livraisons : ajoute celles qui manquent, complète les prix inconnus
+            let addedDel = 0, pricedDel = 0;
+            const byKey = new Map(state.deliveries.map(d => [deliveryKey(d), d]));
+            f.deliveries.forEach(d => {
+                const ex = byKey.get(deliveryKey(d));
+                if (!ex) { state.deliveries.push(d); byKey.set(deliveryKey(d), d); addedDel++; }
+                else if (!ex.price && d.price) { ex.price = d.price; pricedDel++; }
+            });
+            if (!f.deliveries.length) addedDel += addLastDeliveryFromOldFile(f);
+            // Absences : ajoute celles qui ne recouvrent pas une période déjà notée
+            let addedPer = 0;
+            f.periods.forEach(p => {
+                if (!state.periods.some(q => q.start < p.end && q.end > p.start)) { state.periods.push(p); addedPer++; }
+            });
+            f.dismissed.forEach(t => { if (!state.dismissedGaps.includes(t)) state.dismissedGaps.push(t); });
+
+            const parts = [`${missing.length} remplissage(s)`];
+            if (addedDel) parts.push(`${addedDel} livraison(s)`);
+            if (pricedDel) parts.push(`${pricedDel} prix`);
+            if (addedPer) parts.push(`${addedPer} absence(s)`);
+            save(`Import (ajout de ce qui manque) depuis « ${fileName} » : ${parts.join(', ')} · stock inchangé`);
+            updateUI();
+            const nothing = !missing.length && !addedDel && !pricedDel && !addedPer;
+            showToast(nothing ? "Rien à ajouter : tout était déjà dans l'app." : `✅ Ajouté depuis le fichier : ${parts.join(', ')}.<br><span class="font-normal text-slate-300">Rien n'a été effacé, stock inchangé.</span>`);
+        }
+
+        function replaceWith(f, fileName, keepBackup) {
+            if (keepBackup) { try { localStorage.setItem(BACKUP_KEY, JSON.stringify(payload())); } catch (e) {} }
+            state.data = f.entries.map(e => makeEntry(e.ts, e.sacs, undefined));
+            if (f.stock !== null) state.stock = f.stock;
+            if (f.deliveries.length) state.deliveries = f.deliveries;
+            else addLastDeliveryFromOldFile(f);
+            if (f.hasPeriodCols) { state.periods = f.periods; state.dismissedGaps = f.dismissed; }
+            save(`Import (remplacement) depuis « ${fileName} » : ${state.data.length} remplissages, stock ${fmtSacs(state.stock)}`);
+            updateUI();
+            showToast(`✅ Données remplacées par le fichier : ${state.data.length} remplissages.`);
+        }
+
+        // ==========================================================
+        // SAUVEGARDE (EXPORT CSV)
+        // Sur iPhone, ouvre le menu Partager : "Enregistrer dans Fichiers" (iCloud Drive), Mail, etc.
+        // ==========================================================
+        function markExported(fileName) {
             state.lastExport = Date.now();
-            save();
+            save(`Sauvegarde exportée (${fileName})`);
             updateBackupBanner();
+            refreshDataTab();
         }
 
         function downloadBlob(blob, fileName) {
@@ -1556,13 +2313,11 @@
 
         function fmtCsvDate(ts) {
             const dt = new Date(ts);
-            return `${dt.getFullYear()}-${(dt.getMonth()+1).toString().padStart(2,'0')}-${dt.getDate().toString().padStart(2,'0')} ${dt.getHours().toString().padStart(2,'0')}:${dt.getMinutes().toString().padStart(2,'0')}`;
+            return `${dt.getFullYear()}-${(dt.getMonth() + 1).toString().padStart(2, '0')}-${dt.getDate().toString().padStart(2, '0')} ${dt.getHours().toString().padStart(2, '0')}:${dt.getMinutes().toString().padStart(2, '0')}`;
         }
 
-        // --- SAUVEGARDE (EXPORT CSV) ---
-        // Sur iPhone, ouvre le menu Partager : "Enregistrer dans Fichiers" (iCloud Drive), Mail, etc.
         async function exportCSV() {
-            if(state.data.length === 0) { alert("Aucune donnée à exporter."); return; }
+            if (state.data.length === 0) { alert("Aucune donnée à exporter."); return; }
 
             let csv = "Date;Quantité;Stock;Date_Livraison;Quantite_Livraison;Livraison_Date;Livraison_Sacs;Livraison_Prix;Livraison_Historique;Periode_Debut;Periode_Fin;Periode_Type;Trou_Normal\n";
             const ld = lastDelivery();
@@ -1589,7 +2344,7 @@
 
             // Nom daté : chaque sauvegarde garde la sienne au lieu d'écraser la précédente.
             const t = new Date();
-            const fileName = `PelletsApp_${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}.csv`;
+            const fileName = `PelletsApp_${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}.csv`;
             // \uFEFF : pour qu'Excel affiche correctement les accents
             const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
 
@@ -1598,34 +2353,89 @@
                 if (navigator.canShare && navigator.canShare({ files: [file] })) {
                     try {
                         await navigator.share({ files: [file], title: 'Sauvegarde PelletsApp' });
-                        markExported();
+                        markExported(fileName);
                     } catch (err) {
-                        if (err.name !== 'AbortError') { downloadBlob(blob, fileName); markExported(); }
+                        if (err.name !== 'AbortError') { downloadBlob(blob, fileName); markExported(fileName); }
                     }
                     return;
                 }
             } catch (err) { /* partage indisponible : téléchargement classique */ }
 
             downloadBlob(blob, fileName);
-            markExported();
+            markExported(fileName);
         }
 
-        document.getElementById('stock-mobile').addEventListener('change', e => {
-            state.stock = parseInt(e.target.value)||0;
-            save();
-            updateUI();
-        });
+        // ==========================================================
+        // ÉVÉNEMENTS ET DÉMARRAGE
+        // ==========================================================
+        const addDateEl = document.getElementById('add-date');
+        // Date changée par toi : elle n'est plus remise à jour automatiquement (et c'est affiché)
+        ['input', 'change'].forEach(ev => addDateEl.addEventListener(ev, () => { dateEdited = true; renderDateStatus(); }));
 
-        // La date n'est plus remise à jour automatiquement si tu la modifies toi-même
-        ['input', 'change'].forEach(ev => document.getElementById('add-date').addEventListener(ev, () => { dateEdited = true; }));
-
-        // Retour dans l'app (après un passage en arrière-plan) : date et chiffres remis à jour
+        // Retour dans l'app (après un passage en arrière-plan) : date et chiffres remis à jour.
+        // Une date modifiée puis oubliée plus de 2 h est remise à "maintenant".
         function onReturn() {
+            if (dateEdited && hiddenAt && Date.now() - hiddenAt > RETURN_RESET_HOURS * 3600000) dateEdited = false;
+            hiddenAt = null;
             if (!dateEdited) refreshDate();
+            renderDateStatus();
             updateUI();
         }
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') onReturn(); });
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+            else onReturn();
+        });
         window.addEventListener('pageshow', e => { if (e.persisted) onReturn(); });
+        // L'heure affichée suit l'heure réelle quand l'app reste ouverte
+        setInterval(() => {
+            if (!dateEdited && document.visibilityState === 'visible' && document.activeElement !== addDateEl) refreshDate();
+        }, 20000);
+
+        function init() {
+            document.querySelectorAll('.app-version').forEach(el => { el.textContent = 'v' + APP_VERSION; });
+            refreshDate();
+            renderDateStatus();
+            pickSacs(null);
+
+            let raw = null;
+            try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) {}
+            if (raw) {
+                try {
+                    const p = JSON.parse(raw);
+                    const dropped = applyPayload(p);
+                    state.lsLoaded = true;
+                    state.lsHadRev = Number.isFinite(p.rev);
+                    if (dropped) addLog(`${dropped} ligne(s) illisible(s) écartée(s) au chargement`);
+                } catch (e) {
+                    // Données illisibles : on les met de côté au lieu de les écraser
+                    state.loadError = true;
+                    try { localStorage.setItem(CORRUPT_KEY, raw); } catch (e2) {}
+                }
+            }
+            if (!state.lsLoaded && !state.loadError) {
+                // Première ouverture après une mise à jour : reprise depuis une ancienne version
+                for (const k of OLD_KEYS) {
+                    let r2 = null;
+                    try { r2 = localStorage.getItem(k); } catch (e) {}
+                    if (!r2) continue;
+                    try {
+                        applyPayload(JSON.parse(r2));
+                        save(`Données reprises de l'ancienne version (${k})`);
+                        state.lsLoaded = true; state.lsHadRev = true;
+                        break;
+                    } catch (e) {}
+                }
+            }
+            updateUI();
+            if (state.loadError) {
+                alert("⚠️ Les données enregistrées sur l'iPhone sont illisibles. Elles ont été mises de côté (rien n'est effacé). L'app essaie la copie de sécurité ; sinon, restaure ta dernière sauvegarde depuis l'onglet Données.");
+            }
+
+            // En arrière-plan : copie de sécurité, mémoire protégée, mode sans réseau
+            syncWithSafetyCopy();
+            requestPersistence();
+            registerSW();
+        }
 
         init();
     </script>
